@@ -1,0 +1,93 @@
+# FixProof AI Playwright automation
+
+This repository is the TypeScript and Playwright automation project for FixProof
+AI. It reuses the existing fixtures, API/PostgreSQL utilities, reporting, and
+Jira/Zephyr integrations.
+
+## Quick start
+
+1. Use Node.js 22 or newer.
+2. Start the FixProof AI application in a dedicated local or non-production
+   environment. The verified local URL is `http://localhost:3000`.
+3. Install dependencies with `npm ci` and install the needed browsers with
+   `npx playwright install`.
+4. Copy `.env.example` to `.env` and set only values for a safe test environment.
+   Never commit credentials or tokens.
+5. Run `npm run typecheck` and `npm test`.
+
+New tests belong under `tests/fixproof/`. The smoke test checks the verified
+FixProof AI home page; add feature-specific flows only after reviewing the
+running application and acceptance criteria from the Jira story.
+
+## Commands
+
+- `npm test` — run FixProof AI tests in Chromium.
+- `npx playwright test --project=firefox` — run in Firefox.
+- `npx playwright test --project=webkit` — run in WebKit.
+- `npm run test:headed` — run Chromium visibly with one worker.
+- `npm run test:debug` — open Playwright Inspector.
+- `npm run test:staging` — load `.env.staging` and run the suite.
+- `npm run typecheck` — compile-check TypeScript without running tests.
+- `npm run report` — open the Playwright HTML report.
+- `npm run allure:generate` / `npm run allure:open` — generate/open Allure
+  output from the latest results.
+- `npm run zephyr:sync-case -- zephyr/<STORY-KEY>/<manifest>.json` — create or
+  verify a Zephyr test case from a reviewed Jira story manifest.
+- `npm run test:zephyr -- tests/fixproof/<story>.spec.ts --project=chromium` —
+  run selected tests and publish actual results to a Zephyr cycle.
+
+Playwright writes HTML, native JSON, and JUnit reports under `playwright-report/`
+and `test-results/`. Allure results are written under `allure-results/`.
+Screenshots and traces are retained on test failure. Generated output is
+gitignored.
+
+## Environment configuration
+
+`config/env.ts` loads `.env.<TEST_ENV>` first, then `.env`; environment variables
+already set by the shell or CI take precedence. Configure local and test
+environments with their own URLs and credentials. Production is not a test
+target. Use a dedicated non-production Supabase/PostgreSQL database, and never
+use a service-role key in browser automation.
+
+See [.env.example](./.env.example) for placeholder variable names. Never place
+real secrets in that file, manifests, tests, or logs.
+
+## Jira and Zephyr workflow
+
+1. Retrieve the actual Jira story and acceptance criteria through the configured
+   Atlassian MCP integration.
+2. Ask the user to clarify ambiguous acceptance criteria; do not infer missing
+   behavior.
+3. Inspect the running FixProof AI app before writing UI selectors or routes.
+4. Prepare Zephyr case manifests under `zephyr/<STORY-KEY>/` and use the issue
+   ID returned by Jira.
+5. Confirm the actual Jira/Zephyr project key and Zephyr edition before
+   creating or publishing records. Set `JIRA_PROJECT_KEY` and
+   `ZEPHYR_PROJECT_KEY` explicitly; neither is assumed by the framework.
+6. Publish only test results that were actually executed and verified.
+
+Configure `ZEPHYR_SCALE_API_TOKEN` and `ZEPHYR_SCALE_API_BASE_URL` as secrets.
+The Zephyr runner additionally requires explicit `ZEPHYR_PROJECT_KEY` and
+`ZEPHYR_STORY_KEY`, and a specific FixProof test path. It will not use a
+hard-coded sample project/story.
+
+The Atlassian MCP definitions in `.vscode/mcp.json` and `.mcp.json` are retained.
+No Jira project or issue was created or modified as part of this cleanup.
+
+## Framework structure
+
+- `config/` — environment configuration.
+- `src/api/`, `src/db/`, `src/fixtures/`, `src/models/`, `src/utils/` — reusable
+  framework utilities.
+- `src/pages/` — shared page-object base; add screen-specific page objects only
+  from observed FixProof AI UI.
+- `src/reporters/` and `scripts/` — Zephyr reporting and case/run integration.
+- `tests/fixproof/` — FixProof AI Playwright specs.
+- `zephyr/<STORY-KEY>/` — Jira-linked Zephyr case manifests.
+- `.github/agents/` — Master, Test Generator, and Healer instructions.
+- `.github/workflows/playwright.yml` and `Jenkinsfile` — CI pipelines.
+
+API and database helpers are framework utilities, not documentation of the
+FixProof AI service contract. Verify real endpoints, schemas, and safe test
+data before using them in tests. Routine AI behavior should use mocks where
+supported; real AI requests must be explicitly enabled for dedicated tests.

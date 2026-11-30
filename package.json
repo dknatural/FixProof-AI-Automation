@@ -1,0 +1,32 @@
+{
+  "name": "fixproof-ai-playwright-automation",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "test:ui": "playwright test --project=chromium --headed",
+    "test:headed": "cross-env HEADLESS=false playwright test --project=chromium --workers=1",
+    "test:debug": "playwright test --debug --workers=1",
+    "test:staging": "cross-env TEST_ENV=staging playwright test",
+    "zephyr:sync-case": "node scripts/sync-zephyr-test-case.mjs",
+    "test:zephyr": "node scripts/run-zephyr.mjs",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report",
+    "allure:clean": "node -e \"require('node:fs').rmSync('allure-results', { recursive: true, force: true })\"",
+    "allure:generate": "allure generate allure-results --clean -o allure-report",
+    "allure:open": "allure open allure-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "allure-commandline": "^2.46.1",
+    "allure-playwright": "^2.15.1",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
