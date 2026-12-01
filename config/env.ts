@@ -9,8 +9,16 @@ const environment = process.env.TEST_ENV ?? 'local';
 dotenv.config({ path: path.resolve(projectRoot, `.env.${environment}`) });
 dotenv.config({ path: path.resolve(projectRoot, '.env') });
 
+const configuredBaseURL = process.env.BASE_URL?.trim();
+
+if (environment !== 'local' && !configuredBaseURL) {
+  throw new Error(
+    `BASE_URL is required for the ${environment} environment`
+  );
+}
+
 const baseURL =
-  process.env.BASE_URL || 'http://localhost:3000';
+  configuredBaseURL || 'http://localhost:3000';
 
 function numberFromEnv(key: string, fallback: number): number {
   const raw = process.env[key];
