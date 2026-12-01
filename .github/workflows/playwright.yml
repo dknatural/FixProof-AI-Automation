@@ -43,9 +43,9 @@ jobs:
           DB_USER: app_test
 
   integration:
-    # Fork PRs do not receive secrets. Skip integration rather than failing or
-    # exposing protected credentials to untrusted PR code.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+     # Run browser integration manually against deployed QA or staging.
+    # Local regression testing is executed through Jenkins.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 35
