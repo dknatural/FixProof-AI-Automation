@@ -26,11 +26,12 @@ pipeline {
             description: 'Browser project'
         )
 
-        string(
-            name: 'EMAIL_RECIPIENTS',
-            defaultValue: 'deepakkhadkaqa@gmail.com',
-            description: 'Email addresses separated by commas'
-        )
+       string(
+    name: 'EMAIL_RECIPIENTS',
+    defaultValue: 'fixproofai@gmail.com',
+    description: 'Email addresses separated by commas',
+    trim: true
+)
 
         string(
             name: 'BASE_URL',
@@ -43,7 +44,7 @@ pipeline {
         CI = 'true'
         HEADLESS = 'true'
         BASE_URL = "${params.BASE_URL}"
-        API_BASE_URL = 'http://localhost:3000/api'
+        API_BASE_URL = "${params.BASE_URL}/api"
         TEST_ENV = "${params.TARGET_ENV}"
     }
 
