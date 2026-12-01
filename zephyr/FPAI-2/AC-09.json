@@ -1,0 +1,15 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-09 - Unauthorized investigation API access",
+  "objective": "Verify unauthenticated investigation API requests return 401 and execute no AI investigation.",
+  "precondition": "LOCAL API is reachable and no authentication token is supplied.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-09", "authentication", "security", "api"],
+  "steps": [
+    {"description":"Submit a synthetic investigation request without authentication.","testData":"triggerAI=false; synthetic report","expectedResult":"The API rejects the request."},
+    {"description":"Verify HTTP status.","testData":"","expectedResult":"HTTP 401 Unauthorized is returned."},
+    {"description":"Verify no AI investigation is executed.","testData":"","expectedResult":"No investigation or paid AI request is triggered."}
+  ]
+}

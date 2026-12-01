@@ -1,0 +1,15 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-04 - Invalid email",
+  "objective": "Verify an unregistered email cannot authenticate.",
+  "precondition": "The FixProof AI login page is available.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-04", "authentication", "security", "regression"],
+  "steps": [
+    {"description":"Open the login page.","testData":"Configured LOCAL URL","expectedResult":"The login page is displayed."},
+    {"description":"Enter an unregistered email and synthetic password.","testData":"unregistered.customer@example.invalid","expectedResult":"Credentials are submitted."},
+    {"description":"Verify authentication fails.","testData":"","expectedResult":"The user is not authenticated and remains on or returns to login."}
+  ]
+}

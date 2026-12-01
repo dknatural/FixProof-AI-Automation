@@ -1,0 +1,15 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-06 - Session persistence",
+  "objective": "Verify an authenticated browser session remains valid after refresh.",
+  "precondition": "A valid registered test customer is configured.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-06", "authentication", "smoke", "regression"],
+  "steps": [
+    {"description":"Sign in with a valid registered customer.","testData":"Environment-configured credentials","expectedResult":"The authenticated dashboard is displayed."},
+    {"description":"Refresh the browser.","testData":"","expectedResult":"The page reloads successfully."},
+    {"description":"Verify authenticated state persists.","testData":"","expectedResult":"The user is not redirected to login."}
+  ]
+}

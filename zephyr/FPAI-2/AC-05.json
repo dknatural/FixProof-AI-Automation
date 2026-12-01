@@ -1,0 +1,15 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-05 - Required field validation",
+  "objective": "Verify empty credentials cannot be submitted or receive validation.",
+  "precondition": "The FixProof AI login page is available.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-05", "authentication", "regression"],
+  "steps": [
+    {"description":"Open the login page.","testData":"Empty email and password","expectedResult":"The login page is displayed."},
+    {"description":"Submit the login form with empty credentials.","testData":"Sign in","expectedResult":"Submission is prevented or validation is displayed."},
+    {"description":"Verify the login controls remain accessible.","testData":"","expectedResult":"No authenticated dashboard is shown."}
+  ]
+}

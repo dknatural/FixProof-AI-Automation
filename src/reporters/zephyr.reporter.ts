@@ -240,7 +240,7 @@ class ZephyrReporter implements Reporter {
     const response = await fetch(`${this.apiBase}${endpoint}`, {
       ...options,
       headers: {
-        Authorization: this.token!,
+        Authorization: `Bearer ${this.token!}`,
         Accept: 'application/json',
         ...(typeof options.body === 'string'
           ? { 'Content-Type': 'application/json' }

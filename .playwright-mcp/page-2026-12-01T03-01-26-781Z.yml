@@ -1,0 +1,46 @@
+- generic [active] [ref=e1]:
+  - main [ref=e48]:
+    - generic [ref=e49]:
+      - generic [ref=e50]:
+        - generic [ref=e51]: FP
+        - heading "FixProof AI" [level=1] [ref=e52]
+        - paragraph [ref=e53]: AI Test Failure Investigator
+        - paragraph [ref=e54]: Investigate. Fix. Validate.
+      - generic [ref=e55]:
+        - heading "Create your account" [level=2] [ref=e56]
+        - paragraph [ref=e57]: Registration preview · Account creation is not yet available.
+        - generic [ref=e58]:
+          - generic [ref=e59]:
+            - generic [ref=e60]: Full name
+            - textbox "Full name" [ref=e62]
+          - generic [ref=e63]:
+            - generic [ref=e64]: Email address
+            - textbox "Email address" [ref=e66]
+          - generic [ref=e67]:
+            - generic [ref=e68]: Password
+            - generic [ref=e69]:
+              - textbox "Password" [ref=e70]
+              - button "Show password" [ref=e71]: Show
+            - paragraph [ref=e72]: Minimum 8 characters.
+          - generic [ref=e73]:
+            - generic [ref=e74]: Confirm password
+            - generic [ref=e75]:
+              - textbox "Confirm password" [ref=e76]
+              - button "Show confirm password" [ref=e77]: Show
+          - generic [ref=e78]:
+            - checkbox "I agree to the Terms and Conditions and acknowledge the Privacy Policy." [ref=e79]
+            - generic [ref=e80]:
+              - text: I agree to the Terms and Conditions and acknowledge the Privacy Policy.
+              - generic [ref=e81]:
+                - link "Terms and Conditions" [ref=e82] [cursor=pointer]:
+                  - /url: /terms
+                - link "Privacy Policy" [ref=e83] [cursor=pointer]:
+                  - /url: /privacy
+          - button "Create Account" [disabled] [ref=e84]
+        - generic [ref=e85]:
+          - text: Already have an account?
+          - link "Sign in" [ref=e86] [cursor=pointer]:
+            - /url: /login
+      - paragraph [ref=e87]: © 2026 FixProof AI
+  - button "Open Next.js Dev Tools" [ref=e43] [cursor=pointer]
+  - alert [ref=e47]: FixProof AI

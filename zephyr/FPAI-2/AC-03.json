@@ -1,0 +1,15 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-03 - Invalid password",
+  "objective": "Verify an incorrect password is rejected and remains unauthenticated.",
+  "precondition": "A registered customer email is configured in environment variables.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-03", "authentication", "security", "regression"],
+  "steps": [
+    {"description":"Open the login page.","testData":"Configured LOCAL URL","expectedResult":"The login page is displayed."},
+    {"description":"Enter a registered email and an invalid password.","testData":"FIXPROOF_CUSTOMER_EMAIL; synthetic invalid password","expectedResult":"Credentials are submitted."},
+    {"description":"Verify authentication is rejected.","testData":"","expectedResult":"No dashboard content is displayed and the user remains unauthenticated."}
+  ]
+}

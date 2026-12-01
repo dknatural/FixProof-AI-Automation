@@ -1,0 +1,32 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: FP
+        - heading "FixProof AI" [level=1] [ref=e6]
+        - paragraph [ref=e7]: AI Test Failure Investigator
+        - paragraph [ref=e8]: Investigate. Fix. Validate.
+      - generic [ref=e9]:
+        - heading "Welcome back" [level=2] [ref=e10]
+        - paragraph [ref=e11]: Sign in to your FixProof AI workspace.
+        - generic [ref=e12]:
+          - generic [ref=e13]:
+            - generic [ref=e14]: Email address
+            - textbox "Email address" [ref=e15]:
+              - /placeholder: you@example.com
+          - generic [ref=e16]:
+            - generic [ref=e17]: Password
+            - generic [ref=e18]:
+              - textbox "Password" [ref=e19]
+              - button "Show" [ref=e20]
+          - button "Sign in" [ref=e21]
+        - generic [ref=e22]:
+          - generic [ref=e25]: OR
+          - paragraph [ref=e27]: New to FixProof AI?
+          - paragraph [ref=e28]: Start your AI-powered testing journey.
+          - link "Create an Account" [ref=e29] [cursor=pointer]:
+            - /url: /signup
+          - paragraph [ref=e36]: Private pilot · Authorized users only
+      - paragraph [ref=e37]: © 2026 FixProof AI
+  - button "Open Next.js Dev Tools" [ref=e43] [cursor=pointer]
+  - alert [ref=e47]

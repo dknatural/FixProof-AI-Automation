@@ -1,0 +1,15 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-08 - Unauthorized dashboard access",
+  "objective": "Verify an unauthenticated user cannot access the protected dashboard.",
+  "precondition": "No authenticated browser session exists.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-08", "authentication", "security"],
+  "steps": [
+    {"description":"Open a new browser context with no session.","testData":"","expectedResult":"The user is unauthenticated."},
+    {"description":"Request the protected dashboard route directly.","testData":"Protected dashboard route","expectedResult":"Access is denied or redirected to login."},
+    {"description":"Verify authenticated dashboard content is absent.","testData":"","expectedResult":"No protected dashboard is displayed."}
+  ]
+}

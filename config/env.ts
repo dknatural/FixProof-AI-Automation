@@ -28,6 +28,8 @@ export const env = {
   baseURL,
   apiBaseURL: process.env.API_BASE_URL || `${baseURL}/api`,
   apiToken: process.env.API_TOKEN ?? '',
+  customerEmail: process.env.FIXPROOF_CUSTOMER_EMAIL ?? '',
+  customerPassword: process.env.FIXPROOF_CUSTOMER_PASSWORD ?? '',
   headless: process.env.HEADLESS !== 'false',
   db: {
     host: process.env.DB_HOST || 'localhost',

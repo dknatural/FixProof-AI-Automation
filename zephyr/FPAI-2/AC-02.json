@@ -1,0 +1,16 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-02 - Successful login",
+  "objective": "Verify a registered customer can sign in and reach the authenticated dashboard.",
+  "precondition": "A valid registered test customer exists and credentials are configured in environment variables.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-02", "authentication", "smoke", "regression"],
+  "steps": [
+    {"description":"Open the login page.","testData":"Configured LOCAL URL","expectedResult":"The login page is displayed."},
+    {"description":"Enter the registered customer email.","testData":"FIXPROOF_CUSTOMER_EMAIL","expectedResult":"The email is accepted by the field."},
+    {"description":"Enter the registered customer password.","testData":"FIXPROOF_CUSTOMER_PASSWORD","expectedResult":"The password is accepted by the field."},
+    {"description":"Submit the login form.","testData":"Sign in","expectedResult":"The user navigates away from the login page and the dashboard is displayed."}
+  ]
+}

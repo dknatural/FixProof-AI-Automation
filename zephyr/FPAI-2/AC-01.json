@@ -1,0 +1,16 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-01 - Login page validation",
+  "objective": "Verify the FixProof AI login page loads with all required controls.",
+  "precondition": "FixProof AI is running at the configured LOCAL base URL.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-01", "authentication", "smoke", "regression"],
+  "steps": [
+    {"description":"Open the FixProof AI login page.","testData":"BASE_URL = configured LOCAL URL","expectedResult":"The login page loads successfully."},
+    {"description":"Verify the email control is displayed.","testData":"Email address field","expectedResult":"The email address control is visible."},
+    {"description":"Verify the password control is displayed.","testData":"Password field","expectedResult":"The password control is visible."},
+    {"description":"Verify the Sign in control is displayed.","testData":"Sign in button","expectedResult":"The Sign in control is visible."}
+  ]
+}

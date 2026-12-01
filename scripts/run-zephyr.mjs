@@ -34,13 +34,13 @@ if (!playwrightArgs.some((arg) => !arg.startsWith('-'))) {
   );
 }
 const cycleFolderName =
-  process.env.ZEPHYR_CYCLE_FOLDER_NAME ?? `${storyKey} Execution History`;
+  process.env.ZEPHYR_CYCLE_FOLDER_NAME ?? 'Smoke Testing';
 
 async function zephyrRequest(endpoint, options = {}) {
   const response = await fetch(`${apiBase}${endpoint}`, {
     ...options,
     headers: {
-      Authorization: token,
+      Authorization: `Bearer ${token}`,
       Accept: 'application/json',
       ...options.headers,
     },
@@ -89,9 +89,19 @@ const runLabel =
   process.env.ZEPHYR_RUN_NAME ??
   process.env.GITHUB_RUN_NUMBER ??
   process.env.BUILD_NUMBER ??
-  new Date().toISOString().replace(/[:.]/g, '-');
-const targetEnvironment = process.env.TEST_ENV ?? 'local';
-const cycleName = `${storyKey} | ${targetEnvironment} | ${runLabel}`;
+  '';
+const targetEnvironment = (process.env.TEST_ENV ?? 'local').toUpperCase();
+const now = new Date();
+const datePart = [
+  now.getFullYear(),
+  String(now.getMonth() + 1).padStart(2, '0'),
+  String(now.getDate()).padStart(2, '0'),
+].join('-');
+const timePart = [
+  String(now.getHours()).padStart(2, '0'),
+  String(now.getMinutes()).padStart(2, '0'),
+].join('-');
+const cycleName = `${storyKey} - Authentication - ${targetEnvironment} - ${datePart} ${timePart}${runLabel ? ` - ${runLabel}` : ''}`;
 const cycle = await zephyrRequest('/testcycles', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -114,7 +124,26 @@ if (verifiedCycle.key !== cycle.key) {
   throw new Error('Zephyr test cycle could not be verified after creation.');
 }
 if (Number(verifiedCycle.folder?.id) !== Number(cycleFolder.id)) {
-  throw new Error('Created Zephyr test cycle is not in the execution-history folder.');
+  throw new Error(`Created Zephyr test cycle is not in the "${cycleFolderName}" folder.`);
+}
+const cycleLinks = await zephyrRequest(
+  `/testcycles/${encodeURIComponent(cycle.key)}/links`,
+);
+if (!(cycleLinks?.issues ?? []).some((link) => String(link.issueId) === String(10038))) {
+  await zephyrRequest(
+    `/testcycles/${encodeURIComponent(cycle.key)}/links/issues`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ issueId: 10038 }),
+    },
+  );
+}
+const verifiedCycleLinks = await zephyrRequest(
+  `/testcycles/${encodeURIComponent(cycle.key)}/links`,
+);
+if (!(verifiedCycleLinks?.issues ?? []).some((link) => String(link.issueId) === String(10038))) {
+  throw new Error(`Created Zephyr test cycle ${cycle.key} is not linked to ${storyKey}.`);
 }
 console.log(`Created and verified Zephyr test cycle ${cycle.key}: ${cycleName}.`);
 

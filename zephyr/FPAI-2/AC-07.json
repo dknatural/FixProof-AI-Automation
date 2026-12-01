@@ -1,0 +1,16 @@
+{
+  "projectKey": "FPAI",
+  "issueKey": "FPAI-2",
+  "issueId": 10038,
+  "name": "FPAI-2 AC-07 - Logout",
+  "objective": "Verify authenticated logout terminates the session and redirects to login.",
+  "precondition": "A valid registered test customer is configured.",
+  "priorityName": "High",
+  "labels": ["FPAI-2", "AC-07", "authentication", "smoke", "regression"],
+  "steps": [
+    {"description":"Sign in with valid credentials.","testData":"Environment-configured credentials","expectedResult":"The authenticated dashboard is displayed."},
+    {"description":"Open account details and select logout.","testData":"Account details menu","expectedResult":"Logout is initiated."},
+    {"description":"Verify the authenticated session is terminated.","testData":"","expectedResult":"Protected authenticated content is no longer accessible."},
+    {"description":"Verify redirect to login.","testData":"","expectedResult":"The browser URL is the FixProof AI login page."}
+  ]
+}

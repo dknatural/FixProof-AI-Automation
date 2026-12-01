@@ -111,7 +111,7 @@ async function main() {
     const response = await fetch(`${apiBase}${endpoint}`, {
       ...options,
       headers: {
-        Authorization: token,
+        Authorization: `Bearer ${token}`,
         Accept: 'application/json',
         ...(typeof options.body === 'string'
           ? { 'Content-Type': 'application/json' }
