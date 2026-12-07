@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -46,7 +46,35 @@ function historicalSelection() {
   return ['--grep', '(?:' + titles.map((title) => title.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&')).join('|') + ')$'];
 }
 
-export async function runRegression({ database, network, auth, mail, certificate, repository, pgPassword, providerMock, docker }) {
+export async function runRegression(options) {
+  const run = process.env.FIXPROOF_REGRESSION_RUN;
+  let phase = 'host setup and isolation checks';
+  let runtime;
+  try {
+    await runIsolatedRegression(options, (name, command) => { runtime = name; phase = command; });
+  } catch (error) {
+    // Docker wrapper errors can include the complete create command, including its password.
+    const locations = [...String(error?.stack ?? '').matchAll(/^\s+at [^\r\n]*[\\/](driver\.mjs:\d+:\d+)\)?\r?$/gm)]
+      .map((match) => match[1]);
+    const details = [error?.name, error?.code, error?.status, error?.signal].filter((value) => value != null);
+    const diagnostic = [`Lifecycle failure at ${phase}: ${details.join(' ')}`, ...locations].join('\n');
+    console.error(diagnostic);
+    try {
+      if (run) appendFileSync(join(run, 'lifecycle-diagnostics.log'), diagnostic + '\n');
+    } catch (writeError) {
+      console.error('Could not save lifecycle diagnostics: ' + writeError.code);
+    }
+    throw error;
+  } finally {
+    if (runtime) {
+      const { docker } = options;
+      const owned = docker(['ps', '-a', '--filter', 'name=^/' + runtime + '$', '--format', '{{.Names}}']);
+      if (owned === runtime) docker(['rm', '-f', runtime]);
+    }
+  }
+}
+
+function runIsolatedRegression({ database, network, auth, mail, certificate, repository, pgPassword, providerMock, docker }, setPhase) {
   const run = process.env.FIXPROOF_REGRESSION_RUN;
   const automation = process.env.FIXPROOF_REGRESSION_AUTOMATION;
   assert.ok(run && automation);
@@ -106,20 +134,21 @@ export async function runRegression({ database, network, auth, mail, certificate
     LOCAL_DATABASE_PASSWORD: pgPassword,
     LOCAL_REGRESSION_MODE: process.env.FIXPROOF_REGRESSION_MODE,
   };
-  try {
-    docker(['create', '--pull=never', '--name', runtime, '--network', network, '--dns', '127.0.0.1',
-      '--cap-drop=ALL', '--security-opt=no-new-privileges', '--shm-size=1g', ...mounts,
-      ...Object.keys(env).flatMap((name) => ['--env', name]),
-      'fixproof-local-regression:playwright-1.65.1', 'sh', '-ec',
-      'cp /setup/next.config.ts /setup/tsconfig.json /work/app/; mkdir -p /work/app/certs; cp /setup/supabase-ca.crt /work/app/certs/; cp /setup/local-regression.config.ts /work/automation/; exec node /setup/runtime.mjs',
-    ].map((argument, index, args) => args[index - 1] === '--env' ? argument + '=' + env[argument] : argument));
-    const container = inspect(runtime);
-    assert.equal(container.HostConfig.NetworkMode, network);
-    assert.equal(Object.keys(container.HostConfig.PortBindings ?? {}).length, 0);
-    const result = spawnSync('docker', ['start', '-a', runtime], { stdio: 'inherit', timeout: 900000 });
-    assert.equal(result.status, 0);
-  } finally {
-    const owned = docker(['ps', '-a', '--filter', 'name=^/' + runtime + '$', '--format', '{{.Names}}']);
-    if (owned === runtime) docker(['rm', '-f', runtime]);
+  setPhase(runtime, 'docker create');
+  docker(['create', '--pull=never', '--name', runtime, '--network', network, '--dns', '127.0.0.1',
+    '--cap-drop=ALL', '--security-opt=no-new-privileges', '--shm-size=1g', ...mounts,
+    ...Object.keys(env).flatMap((name) => ['--env', name]),
+    'fixproof-local-regression:playwright-1.65.1', 'sh', '-ec',
+    'cp /setup/next.config.ts /setup/tsconfig.json /work/app/; mkdir -p /work/app/certs; cp /setup/supabase-ca.crt /work/app/certs/; cp /setup/local-regression.config.ts /work/automation/; exec node /setup/runtime.mjs',
+  ].map((argument, index, args) => args[index - 1] === '--env' ? argument + '=' + env[argument] : argument));
+  setPhase(runtime, 'runtime isolation checks');
+  const container = inspect(runtime);
+  assert.equal(container.HostConfig.NetworkMode, network);
+  assert.equal(Object.keys(container.HostConfig.PortBindings ?? {}).length, 0);
+  setPhase(runtime, 'docker start -a');
+  const result = spawnSync('docker', ['start', '-a', runtime], { stdio: 'inherit', timeout: 900000 });
+  if (result.status !== 0) {
+    setPhase(runtime, `docker start -a (exit=${result.status}, signal=${result.signal}, spawnError=${result.error?.code ?? 'none'})`);
   }
+  assert.equal(result.status, 0);
 }

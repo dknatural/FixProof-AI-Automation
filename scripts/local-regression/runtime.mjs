@@ -21,15 +21,20 @@ function listen(server, port) {
   });
 }
 
-async function waitFor(check) {
+async function waitFor(label, check) {
+  let lastObservation = 'condition not met';
   for (let attempt = 0; attempt < 120; attempt++) {
     try {
-      const result = await check();
+      const result = await check((observation) => { lastObservation = observation; });
       if (result) return result;
-    } catch {}
+    } catch (error) {
+      lastObservation = error?.cause?.code ?? error?.code ?? error?.name ?? 'exception without an error code';
+    }
     await delay(1000);
   }
-  throw new Error('Readiness check timed out');
+  const error = new Error('Readiness check timed out');
+  error.readiness = `${label}: ${lastObservation}`;
+  throw error;
 }
 
 function fetchLocal(url, options = {}) {
@@ -105,7 +110,7 @@ async function provision() {
     email, password, confirmPassword: password,
   });
   assert.equal(signup.status, 202);
-  const tokenHash = await waitFor(async () => {
+  const tokenHash = await waitFor('synthetic confirmation email and token', async () => {
     const { messages } = await (await fetchLocal(mail + '/api/v1/messages')).json();
     const message = messages.find((entry) => entry.To.some((recipient) => recipient.Address === email));
     if (!message) return;
@@ -118,6 +123,18 @@ async function provision() {
   const { access_token, user } = await login.json();
   assert.ok(access_token && user.email_confirmed_at);
   return { email, password };
+}
+
+function waitForApp(path) {
+  return waitFor(`Next.js ${path}`, async (observe) => {
+    if (app.exitCode !== null) {
+      observe(`Next.js exited with ${app.exitCode}`);
+      return false;
+    }
+    const response = await fetchLocal(origin + path);
+    observe(`HTTP ${response.status}`);
+    return response.ok;
+  });
 }
 
 async function runPlaywright(directory, selection, expected, env, expectedFiles) {
@@ -198,11 +215,11 @@ try {
   app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', '127.0.0.1', '-p', '3000'], {
     cwd: '/work/app', env: appEnv, stdio: 'ignore',
   });
-  await waitFor(async () => app.exitCode === null && (await fetchLocal(origin + '/login')).ok);
+  await waitForApp('/login');
   assert.ok((await fetchLocal(origin + '/signup')).ok);
   // Login lands on the public workspace. Compile and check that route before
   // using browser assertions to measure the authenticated navigation.
-  await waitFor(async () => app.exitCode === null && (await fetchLocal(origin + '/')).ok);
+  await waitForApp('/');
 
   stage = 'two confirmed synthetic customers';
   const primary = await provision();
@@ -263,6 +280,21 @@ try {
   }
 } catch (error) {
   console.error('Local regression stopped at: ' + stage + (error?.code ? ' (' + error.code + ')' : ''));
+  const details = [error?.name, error?.code, error?.cause?.code, error?.readiness,
+    Number.isFinite(error?.actual) ? `actual=${error.actual}` : undefined,
+    Number.isFinite(error?.expected) ? `expected=${error.expected}` : undefined,
+    Number.isInteger(error?.status) ? `exit=${error.status}` : undefined,
+    error?.signal ? `signal=${error.signal}` : undefined].filter((value) => value != null);
+  // Leave out arbitrary exception text, request data and assertion values that may contain secrets.
+  const locations = [...String(error?.stack ?? '').matchAll(/^\s+at [^\r\n]*[\\/](runtime\.mjs:\d+:\d+)\)?\r?$/gm)]
+    .map((match) => match[1]);
+  const diagnostic = [`Runtime failure at ${stage}: ${details.join(' ')}`, ...locations].join('\n');
+  console.error(diagnostic);
+  try {
+    appendFileSync('/evidence/lifecycle-runtime.log', diagnostic + '\n');
+  } catch (writeError) {
+    console.error('Could not save runtime diagnostics: ' + writeError.code);
+  }
   process.exitCode = 1;
 } finally {
   app?.kill();

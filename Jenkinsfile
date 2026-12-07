@@ -96,6 +96,8 @@ if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }
                         "${full}/html/**",
                         "${full}/allure-html/**",
                         "${full}/allure-results/**",
+                        "${env.REGRESSION_DIRECTORY}/lifecycle-diagnostics.log",
+                        "${env.REGRESSION_DIRECTORY}/results/lifecycle-runtime.log",
                         "${env.REGRESSION_DIRECTORY}/results/provider-calls.txt",
                         "${env.REGRESSION_DIRECTORY}/results/auth-requests.log"
                     ].join(',')
