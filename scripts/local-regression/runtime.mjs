@@ -1,0 +1,272 @@
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import { createServer as createTcpServer, connect } from 'node:net';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const origin = 'http://127.0.0.1:3000';
+const authOrigin = 'http://127.0.0.1:55421';
+const counter = '/evidence/provider-calls.txt';
+const authUpstream = 'http://' + process.env.LOCAL_AUTH + ':9999';
+const mail = 'http://' + process.env.LOCAL_MAIL + ':8025';
+const key = 'isolated-regression-publishable-key';
+let app;
+let stage = 'network isolation';
+
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject).listen(port, '127.0.0.1', resolve);
+  });
+}
+
+async function waitFor(check) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch {}
+    await delay(1000);
+  }
+  throw new Error('Readiness check timed out');
+}
+
+function fetchLocal(url, options = {}) {
+  return fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000), ...options });
+}
+
+function post(base, path, data, headers = {}) {
+  return fetchLocal(base + path, {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(data),
+  });
+}
+
+const gateway = createServer(async (request, response) => {
+  const route = request.url?.split('?')[0];
+  if (['/auth/v1/token', '/auth/v1/user', '/auth/v1/logout'].includes(route)) {
+    response.once('finish', () => {
+      appendFileSync('/evidence/auth-requests.log',
+        [request.method, route, response.statusCode, request.headers.origin === origin ? 'loopback-origin' : 'no-matching-origin'].join(' ') + '\n');
+    });
+  }
+  try {
+    if (!request.url?.startsWith('/auth/v1/')) {
+      response.writeHead(404).end();
+      return;
+    }
+    if (request.headers.origin) {
+      if (request.headers.origin !== origin) {
+        response.writeHead(403).end();
+        return;
+      }
+      response.setHeader('access-control-allow-origin', origin);
+      response.setHeader('vary', 'Origin');
+      if (request.method === 'OPTIONS') {
+        response.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
+        response.setHeader('access-control-allow-headers', 'authorization, apikey, content-type, x-client-info, x-supabase-api-version');
+        response.writeHead(204).end();
+        return;
+      }
+    }
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const headers = {};
+    for (const name of ['authorization', 'content-type', 'x-supabase-api-version']) {
+      const value = request.headers[name];
+      if (value && value !== 'Bearer ' + key) headers[name] = value;
+    }
+    const upstream = await fetchLocal(authUpstream + request.url.slice('/auth/v1'.length), {
+      method: request.method,
+      headers,
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
+    });
+    response.writeHead(upstream.status, { 'content-type': upstream.headers.get('content-type') ?? 'application/json' });
+    response.end(Buffer.from(await upstream.arrayBuffer()));
+  } catch {
+    response.writeHead(502).end();
+  }
+});
+
+const database = createTcpServer((client) => {
+  const upstream = connect(5432, process.env.LOCAL_DATABASE);
+  client.on('error', () => upstream.destroy());
+  upstream.on('error', () => client.destroy());
+  client.pipe(upstream).pipe(client);
+});
+
+async function provision() {
+  const email = randomUUID() + '@example.com';
+  const password = 'Local-Aa!' + randomBytes(12).toString('hex');
+  const signup = await post(origin, '/api/auth/signup', {
+    fullName: 'Synthetic Customer', acceptedTerms: true, termsVersion: '1.0', privacyVersion: '1.0',
+    email, password, confirmPassword: password,
+  });
+  assert.equal(signup.status, 202);
+  const tokenHash = await waitFor(async () => {
+    const { messages } = await (await fetchLocal(mail + '/api/v1/messages')).json();
+    const message = messages.find((entry) => entry.To.some((recipient) => recipient.Address === email));
+    if (!message) return;
+    const details = await (await fetchLocal(mail + '/api/v1/message/' + message.ID)).json();
+    return details.HTML.match(/#token_hash=([A-Za-z0-9_-]{32,256})/)?.[1];
+  });
+  assert.equal((await post(origin, '/auth/confirm', { tokenHash })).status, 200);
+  const login = await post(authOrigin, '/auth/v1/token?grant_type=password', { email, password });
+  assert.equal(login.status, 200);
+  const { access_token, user } = await login.json();
+  assert.ok(access_token && user.email_confirmed_at);
+  return { email, password };
+}
+
+async function runPlaywright(directory, selection, expected, env, expectedFiles) {
+  mkdirSync('/evidence/' + directory, { recursive: true });
+  const args = [
+    'node_modules/@playwright/test/cli.js', 'test', '--config', 'local-regression.config.ts',
+    '--project=chromium', '--workers=1', '--retries=0', ...selection,
+  ];
+  const options = {
+    cwd: '/work/automation',
+    env: { ...env, FIXPROOF_RESULT_DIRECTORY: '/evidence/' + directory },
+  };
+  // Playwright and Next.js need the Auth and database callbacks in this process.
+  // Waiting synchronously on Playwright prevents those callbacks from running.
+  function run(args, capture) {
+    return new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, args, {
+        ...options, stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+      });
+      let output = '';
+      child.stdout?.on('data', (chunk) => { output += chunk; });
+      child.once('error', reject);
+      child.once('close', (code, signal) => {
+        if (code === 0) resolve(output);
+        else reject(new Error('Playwright exited with ' + (code ?? signal)));
+      });
+    });
+  }
+  const listing = await run([...args, '--list', '--reporter=list'], true);
+  const inventory = listing.match(/Total: (\d+) tests? in (\d+) files?/);
+  assert.equal(Number(inventory?.[1]), expected);
+  if (expectedFiles !== undefined) assert.equal(Number(inventory?.[2]), expectedFiles);
+  await run(args, false);
+  const { stats } = JSON.parse(readFileSync('/evidence/' + directory + '/results.json', 'utf8'));
+  assert.equal(stats.expected, expected);
+  assert.equal(stats.unexpected + stats.skipped + stats.flaky, 0);
+}
+
+try {
+  const routes = readFileSync('/proc/net/route', 'utf8');
+  assert.ok(!routes.split('\n').some((line) => line.trim().split(/\s+/)[1] === '00000000'));
+  const { chromium } = await import('/work/automation/node_modules/playwright/index.mjs');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await assert.rejects(page.goto('http://192.0.2.1/', { timeout: 5000 }), /ERR_(ADDRESS_UNREACHABLE|NETWORK_UNREACHABLE|CONNECTION_TIMED_OUT|CONNECTION_REFUSED)/);
+  } finally {
+    await browser.close();
+  }
+  await assert.rejects(fetchLocal('http://192.0.2.1/'));
+  console.log('PASS runtime has no IPv4 default route and Node and Chromium cannot reach the external test address');
+
+  stage = 'local Auth and PostgreSQL gateways';
+  await listen(gateway, 55421);
+  await listen(database, 55422);
+  assert.ok((await fetchLocal(authOrigin + '/auth/v1/health')).ok);
+
+  stage = 'provider mock and frozen Next.js UI';
+  writeFileSync(counter, '');
+  const appEnv = {
+    PATH: process.env.PATH,
+    NODE_ENV: 'development',
+    NEXT_TELEMETRY_DISABLED: '1',
+    NEXT_FONT_GOOGLE_MOCKED_RESPONSES: '/setup/fonts.cjs',
+    NEXT_PUBLIC_SUPABASE_URL: authOrigin,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    FIXPROOF_DATABASE_URL: 'postgres://fixproof_backend:' + process.env.LOCAL_DATABASE_PASSWORD + '@localhost:55422/postgres',
+    FIXPROOF_LOCAL_REGISTRATION: 'true',
+    TESTGEN_AI_ENABLED: 'true',
+    REGISTRATION_RATE_LIMIT_SECRET: randomBytes(48).toString('hex'),
+    OPENAI_API_KEY: 'disposable-mock-only',
+    OPENAI_MODEL: 'mock-local',
+    NODE_OPTIONS: '--require=/setup/mock-provider.cjs',
+    FIXPROOF_TEST_PROVIDER_CALLS: counter,
+  };
+  execFileSync(process.execPath, ['-e', "fetch('https://api.openai.com/v1/responses').then(async r => { if ((await r.json()).status !== 'completed') process.exit(1) })"], { env: appEnv });
+  assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
+  app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', '127.0.0.1', '-p', '3000'], {
+    cwd: '/work/app', env: appEnv, stdio: 'ignore',
+  });
+  await waitFor(async () => app.exitCode === null && (await fetchLocal(origin + '/login')).ok);
+  assert.ok((await fetchLocal(origin + '/signup')).ok);
+  // Login lands on the public workspace. Compile and check that route before
+  // using browser assertions to measure the authenticated navigation.
+  await waitFor(async () => app.exitCode === null && (await fetchLocal(origin + '/')).ok);
+
+  stage = 'two confirmed synthetic customers';
+  const primary = await provision();
+  const secondary = await provision();
+  console.log('PASS local Next.js, Auth, provider mock and two independently confirmed customer logins');
+
+  const testEnv = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    PLAYWRIGHT_BROWSERS_PATH: '/ms-playwright',
+    TEST_ENV: 'local',
+    BASE_URL: origin,
+    API_BASE_URL: origin + '/api',
+    FIXPROOF_CUSTOMER_EMAIL: primary.email,
+    FIXPROOF_CUSTOMER_PASSWORD: primary.password,
+    FIXPROOF_SECONDARY_CUSTOMER_EMAIL: secondary.email,
+    FIXPROOF_SECONDARY_CUSTOMER_PASSWORD: secondary.password,
+    FIXPROOF_TEST_PROVIDER_CALLS: counter,
+    FIXPROOF_LOCAL_ISOLATION_VERIFIED: 'true',
+  };
+  if (process.env.LOCAL_REGRESSION_MODE === 'Full') {
+    stage = 'full Chromium baseline';
+    try {
+      await runPlaywright('full', [], 38, testEnv, 9);
+    } finally {
+      const calls = readFileSync(counter, 'utf8').split('\n').filter(Boolean).length;
+      console.log('Provider mock calls: ' + calls + ' total; ' + (calls - 1) + ' during regression');
+    }
+  } else {
+    stage = 'FPAI-9 AC-01';
+    await runPlaywright('security', ['tests/fixproof/fpai9-security-quotas.spec.ts'], 1, testEnv);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
+    console.log('PASS FPAI-9 AC-01, exact HTTP 401 and zero additional provider calls');
+
+    if (process.env.LOCAL_REGRESSION_MODE === 'Targeted') {
+      stage = '11 historical failures';
+      const selection = JSON.parse(readFileSync('/setup/selection.json', 'utf8'));
+      await runPlaywright('targeted', selection, 11, testEnv);
+    } else {
+      const authentication = 'tests/fixproof/fpai2-authentication.spec.ts';
+      stage = 'FPAI-2 AC-02';
+      await runPlaywright('login', [authentication, '--grep', 'AC-02 validates successful login'], 1, testEnv);
+      const failures = [];
+      for (const [directory, criterion, title] of [
+        ['refresh', 'AC-06', 'validates session persistence'],
+        ['logout', 'AC-07', 'validates successful logout'],
+      ]) {
+        stage = 'FPAI-2 ' + criterion;
+        try {
+          await runPlaywright(directory, [authentication, '--grep', criterion + ' ' + title], 1, testEnv);
+        } catch {
+          failures.push(criterion);
+        }
+      }
+      stage = 'focused authentication verification';
+      assert.equal(failures.length, 0, 'Focused failures: ' + failures.join(', '));
+    }
+  }
+} catch (error) {
+  console.error('Local regression stopped at: ' + stage + (error?.code ? ' (' + error.code + ')' : ''));
+  process.exitCode = 1;
+} finally {
+  app?.kill();
+  gateway.closeAllConnections();
+  gateway.close();
+  database.close();
+}

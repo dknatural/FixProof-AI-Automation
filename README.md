@@ -52,6 +52,19 @@ use a service-role key in browser automation.
 See [.env.example](./.env.example) for placeholder variable names. Never place
 real secrets in that file, manifests, tests, or logs.
 
+## Local investigation authorization checks
+
+Set `FIXPROOF_LOCAL_ISOLATION_VERIFIED=true` for the test process only after
+verifying the application's local Supabase configuration, outbound isolation,
+and active deterministic provider mock. Supply
+`FIXPROOF_TEST_PROVIDER_CALLS` as the absolute path to the same append-only
+counter file used by that mock. The launcher must initialize the file before
+these checks and keep it available for the run. Run the authorization checks
+without concurrent provider-generating traffic against that counter.
+The checks require the local profile and the application on
+`http://localhost:3000` or `http://127.0.0.1:3000`. They verify the exact
+HTTP 401 result and check that the counter is unchanged.
+
 ## Jira and Zephyr workflow
 
 1. Retrieve the actual Jira story and acceptance criteria through the configured

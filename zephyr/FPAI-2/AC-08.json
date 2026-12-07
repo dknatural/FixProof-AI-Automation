@@ -3,13 +3,13 @@
   "issueKey": "FPAI-2",
   "issueId": 10038,
   "name": "FPAI-2 AC-08 - Unauthorized dashboard access",
-  "objective": "Verify an unauthenticated user cannot access the protected dashboard.",
+  "objective": "Verify that the unauthenticated /dashboard route returns HTTP 404 without a redirect. The product owner supplied this approved criterion directly. Coverage is limited to this route.",
   "precondition": "No authenticated browser session exists.",
   "priorityName": "High",
   "labels": ["FPAI-2", "AC-08", "authentication", "security"],
   "steps": [
     {"description":"Open a new browser context with no session.","testData":"","expectedResult":"The user is unauthenticated."},
-    {"description":"Request the protected dashboard route directly.","testData":"Protected dashboard route","expectedResult":"Access is denied or redirected to login."},
-    {"description":"Verify authenticated dashboard content is absent.","testData":"","expectedResult":"No protected dashboard is displayed."}
+    {"description":"Navigate directly to /dashboard.","testData":"/dashboard","expectedResult":"The response status is exactly HTTP 404."},
+    {"description":"Check the navigation and final URL.","testData":"/dashboard","expectedResult":"No redirect occurs and the browser remains at /dashboard."}
   ]
 }

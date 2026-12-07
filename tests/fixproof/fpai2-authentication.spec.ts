@@ -1,6 +1,7 @@
 import { expect, test } from '../../src/fixtures/base.test';
 import { env } from '../../config/env';
 import { AuthenticationPage } from '../../src/pages/authentication.page';
+import { expectUnauthorizedInvestigation } from '../fixtures/unauthorized-investigation';
 
 const annotations = (criterion: string, caseKey: string) => [
   { type: 'jiraAcceptanceCriterion', description: criterion },
@@ -86,18 +87,16 @@ test.describe('FPAI-2 Authentication', () => {
   test('AC-08 validates unauthorized dashboard access @security @authentication', async ({ page }) => {
     test.info().annotations.push(...annotations('AC-08', 'FPAI-T8'));
 
-    await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Toggle account details' })).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toHaveCount(0);
+    const dashboard = new URL('/dashboard', env.baseURL).href;
+    const response = await page.goto(dashboard);
+    expect(response?.status()).toBe(404);
+    expect(response?.request().redirectedFrom()).toBeNull();
+    await expect(page).toHaveURL(dashboard);
   });
 
   test('AC-09 validates unauthorized investigation API access @security @api', async ({ request }) => {
     test.info().annotations.push(...annotations('AC-09', 'FPAI-T9'));
 
-    const response = await request.post(`${env.apiBaseURL}/investigate`, {
-      data: { report: 'synthetic unauthorized probe', triggerAI: false },
-    });
-    expect([401, 403]).toContain(response.status());
+    await expectUnauthorizedInvestigation(request);
   });
 });

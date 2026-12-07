@@ -11,3 +11,4 @@ playwright/.auth/
 **/storageState.json
 **/*.storageState.json
 *.log
+/local-regression-*/
