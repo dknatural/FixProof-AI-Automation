@@ -57,7 +57,9 @@ export async function runRegression(options) {
     const locations = [...String(error?.stack ?? '').matchAll(/^\s+at [^\r\n]*[\\/](driver\.mjs:\d+:\d+)\)?\r?$/gm)]
       .map((match) => match[1]);
     const details = [error?.name, error?.code, error?.status, error?.signal].filter((value) => value != null);
-    const diagnostic = [`Lifecycle failure at ${phase}: ${details.join(' ')}`, ...locations].join('\n');
+    const stderr = phase === 'docker create' ? dockerCreateStderr(error, options.pgPassword) : undefined;
+    const diagnostic = [`Lifecycle failure at ${phase}: ${details.join(' ')}`, ...locations,
+      ...(stderr ? ['Docker stderr: ' + stderr] : [])].join('\n');
     console.error(diagnostic);
     try {
       if (run) appendFileSync(join(run, 'lifecycle-diagnostics.log'), diagnostic + '\n');
@@ -72,6 +74,19 @@ export async function runRegression(options) {
       if (owned === runtime) docker(['rm', '-f', runtime]);
     }
   }
+}
+
+function dockerCreateStderr(error, password) {
+  if (typeof error?.stderr !== 'string' && !Buffer.isBuffer(error?.stderr)) return;
+  let text = String(error.stderr)
+    .replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '');
+  if (password) {
+    for (const value of new Set([password, encodeURIComponent(password)])) {
+      text = text.replaceAll(value, '[redacted]');
+    }
+  }
+  return text.trim().slice(0, 4000);
 }
 
 function runIsolatedRegression({ database, network, auth, mail, certificate, repository, pgPassword, providerMock, docker }, setPhase) {
