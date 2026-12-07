@@ -39,3 +39,34 @@ named stage directories under `results`. The Auth request log contains
 methods, path names, status codes, and an origin classification. Treat the
 run directories as local test evidence. They can contain synthetic session
 data in traces.
+
+## Jenkins
+
+Point the Pipeline-from-SCM job at the automation feature branch. Label a
+Windows agent with Linux Docker access as `windows`, or select its existing
+label in the build parameters. The agent account must have Node.js, Java,
+Git for Windows with OpenSSL, a cached Supabase CLI, and a complete offline
+npm cache for the automation lockfile. Cache the three Supabase images used
+by the lifecycle harness and prepare the Linux runner image under that
+account using `run.ps1 -ApplicationRepository <checkout> -PrepareOnly`.
+The prepared image records both lockfile hashes and the Jenkins run checks
+them before it starts the disposable stack.
+
+Set `APP_REVISION` to a full SHA in the private application repository that
+contains the isolated lifecycle hook. Set `APP_SCM_CREDENTIALS_ID` to a
+checkout credential in Jenkins. Set `FONT_CACHE_PATH` to an agent directory
+containing the pinned revision's `.next/dev/static/chunks` and
+`.next/dev/static/media` directories as `chunks` and `media`. Put the
+application SHA in `app-revision.txt` at the cache root.
+
+The job uses the isolated launcher in Full mode. It records both resolved
+commits and publishes available reports even after test failure. Jenkins
+requires the JUnit and HTML Publisher plugins. To send a build summary with
+report links, configure SMTP in Jenkins and supply the ID of a Secret Text
+credential containing an approved recipient. The optional email step uses
+the Email Extension plugin.
+
+The Jenkins post step can remove only the Docker resources for its recorded
+run identity. The launcher checks that those names are unused before it
+authorizes cleanup. Normal teardown still runs through the local validation
+harness.

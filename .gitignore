@@ -12,3 +12,4 @@ playwright/.auth/
 **/*.storageState.json
 *.log
 /local-regression-*/
+/jenkins-regression-*/
