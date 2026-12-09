@@ -33,7 +33,28 @@ Use `-Mode Full` for the complete Chromium regression. The launcher verifies
 38 discovered cases in nine spec files, runs the suite without a test filter,
 and writes the initial result under `results/full`.
 
-## Consolidated Chromium results
+## Verified single-run Chromium baseline
+
+On December 8, 2026 (America/New_York), the full isolated Docker run
+`local-regression-4afa27f27bb14515bcbccf156c103eaa` passed all 38 Chromium
+cases across nine user stories in one execution with one worker.
+
+| Passed | Failed | Skipped | Flaky | Playwright duration |
+| ---: | ---: | ---: | ---: | ---: |
+| 38 | 0 | 0 | 0 | 2 min 0.556 sec |
+
+The duration comes from Playwright `results.json` and covers the test run.
+Isolated lifecycle validation succeeded, including local Next.js and Auth
+readiness, the provider mock check, and confirmation of two synthetic customer
+accounts. The provider counter recorded one startup probe and zero AI provider
+mock calls during regression.
+
+The launcher generated Allure HTML (`results/full/allure-html/index.html`),
+Playwright HTML (`results/full/html/index.html`), and JUnit XML
+(`results/full/junit.xml`). The JUnit report records 38 tests with zero
+failures, errors, or skips.
+
+## Earlier consolidated Chromium results
 
 The December 8, 2026 local checkpoint covers 38 test cases across nine user
 stories. These results combine two executions.
