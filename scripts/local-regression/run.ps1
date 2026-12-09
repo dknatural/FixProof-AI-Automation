@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string]$ApplicationRepository,
-    [ValidateSet('Focused', 'Targeted', 'Full')][string]$Mode = 'Focused',
+    [ValidateSet('Focused', 'Targeted', 'Full', 'Security')][string]$Mode = 'Focused',
     [ValidatePattern('^[a-f0-9]{32}$')][string]$RunId,
     [switch]$UsePreparedImage,
     [switch]$PrepareOnly

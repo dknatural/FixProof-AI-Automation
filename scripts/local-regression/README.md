@@ -33,6 +33,48 @@ Use `-Mode Full` for the complete Chromium regression. The launcher verifies
 38 discovered cases in nine spec files, runs the suite without a test filter,
 and writes the initial result under `results/full`.
 
+## Consolidated Chromium results
+
+The December 8, 2026 local checkpoint covers 38 test cases across nine user
+stories. These results combine two executions.
+
+| Execution | Passed | Failed | Skipped | Flaky |
+| --- | ---: | ---: | ---: | ---: |
+| Full sequential Chromium regression (`--workers=1`) | 36 | 0 | 2 | 0 |
+| Verified isolated Docker run of the two security cases | 2 | 0 | 0 | 0 |
+
+All 38 distinct cases have passing evidence across the two runs. There are
+zero outstanding failures or skips. This checkpoint is a consolidation of
+the sequential full run and the targeted follow-up.
+
+FPAI-2 AC-09 and FPAI-9 AC-01 intentionally skip unless Playwright has a
+verified local isolation environment and a deterministic provider mock. Both
+passed in the isolated runner. Each unauthenticated `POST /api/investigate`
+returned HTTP 401 and added zero AI provider calls.
+
+Repeated parallel runs showed intermittent signup test instability. The
+single-worker full run completed with zero failures, including the signup
+cases. Use `--workers=1` for the sequential baseline. The parallel instability
+was observed without establishing its underlying cause.
+
+## Run only the two security cases
+
+Use `-Mode Security` to execute FPAI-2 AC-09 and FPAI-9 AC-01 with one Chromium
+worker and zero retries. The launcher verifies outbound isolation and the
+provider mock before setting the isolation flag for Playwright. With a
+prepared image matching both lockfiles, run from the automation checkout:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\local-regression\run.ps1 `
+  -ApplicationRepository '<path-to-local-application-checkout>' `
+  -Mode Security -UsePreparedImage
+```
+
+The runner uses disposable local services on the internal Docker network.
+The managed database freezes and production security controls remain in place.
+Find the targeted Playwright JSON, JUnit XML, Playwright HTML, and available
+Allure reports under the run's `results/security` directory.
+
 The command shuts down its disposable stack after success or failure.
 Reports are written below the printed `local-regression-*` directory, in
 named stage directories under `results`. The Auth request log contains

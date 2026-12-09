@@ -240,7 +240,16 @@ try {
     FIXPROOF_TEST_PROVIDER_CALLS: counter,
     FIXPROOF_LOCAL_ISOLATION_VERIFIED: 'true',
   };
-  if (process.env.LOCAL_REGRESSION_MODE === 'Full') {
+  if (process.env.LOCAL_REGRESSION_MODE === 'Security') {
+    stage = 'unauthenticated investigation checks';
+    await runPlaywright('security', [
+      'tests/fixproof/fpai2-authentication.spec.ts',
+      'tests/fixproof/fpai9-security-quotas.spec.ts',
+      '--grep', 'AC-09 validates unauthorized investigation API access|FPAI-9 AC-01 rejects an unauthenticated investigation request',
+    ], 2, testEnv, 2);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
+    console.log('PASS both unauthenticated investigation cases, exact HTTP 401 and zero additional provider calls');
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'Full') {
     stage = 'full Chromium baseline';
     try {
       await runPlaywright('full', [], 38, testEnv, 9);
