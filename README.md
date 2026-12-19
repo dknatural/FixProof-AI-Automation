@@ -4,16 +4,36 @@ This repository is the TypeScript and Playwright automation project for FixProof
 AI. It reuses the existing fixtures, API/PostgreSQL utilities, reporting, and
 Jira/Zephyr integrations.
 
-## Official Chromium regression baseline
+## Official pre-production functional QA sign-off
 
 **December 19, 2026 — PASS.** All 61 tests across 15 specifications passed
 in one isolated Chromium run (100%) in 3 minutes 29.41 seconds. There were
 zero failures, skips, retries, flaky results or incomplete tests. Playwright,
 Allure and JUnit agree. All 13 identified Jira stories have linked automation.
+Functional regression is **COMPLETE and accepted** for production readiness,
+subject to the remaining mandatory deployment gates. Authoritative Jira
+acceptance criteria mappings remain pending. Story coverage does not establish
+complete acceptance criteria coverage.
+
+The accepted [automation revision](https://github.com/dknatural/FixProof-AI-Automation/commit/432c87b37fba24924621ea3ddb237f83bf3d7ab5)
+is `432c87b37fba24924621ea3ddb237f83bf3d7ab5`. The application checkout
+was based on `f409351d1d541fd287932f96717992600e49fbba` with local changes.
+No immutable application release candidate SHA was captured. See the
+[application readiness record](https://github.com/dknatural/fixproof-ai/blob/feature/v8-production-readiness/database/commercial-release-preparation.md#pre-production-functional-qa-sign-off)
+for source reconciliation and deployment traceability.
+
+The run used mocked Stripe and AI services. Live billing and production AI
+remain unverified. This acceptance grants no deployment, live payment, AI
+activation or merge authority. For subsequent functional changes, run only
+affected regression checks. After an independently authorized deployment,
+require a minimal hosted smoke check of connectivity, authentication, private
+ingress and critical application availability.
 
 See the [verified results](FPAI-coverage.md) and [test mappings](FPAI-traceability.csv).
 The [isolated launcher](scripts/local-regression/README.md) uses disposable
 local services and mocked providers. Generated reports remain local.
+The preserved evidence is under
+`local-regression-b628979caeb2423bb64bdd1c0e337f93/results/full/`.
 
 ## Quick start
 
