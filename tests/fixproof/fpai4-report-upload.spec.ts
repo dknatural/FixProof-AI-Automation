@@ -28,7 +28,10 @@ test.describe('FPAI-4 Test Report Upload, Parsing and Validation', () => {
     await expect(results.getByText('Invalid credentials')).toBeVisible();
   });
 
-  for (const report of [playwrightJsonReport, cucumberJsonReport]) {
+  for (const { report, expectedTitle } of [
+    { report: playwrightJsonReport, expectedTitle: 'renders the dashboard' },
+    { report: cucumberJsonReport, expectedTitle: 'opens the dashboard' },
+  ]) {
     test(`AC-01 parses supported ${report.name} reports`, async ({ page }) => {
       criterion(test.info(), 'FPAI-4', ['AC-01', 'AC-02']);
       await page.goto('/');
@@ -37,6 +40,10 @@ test.describe('FPAI-4 Test Report Upload, Parsing and Validation', () => {
 
       await expect(page.getByText('Analysis complete', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'View all tests (1)' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'View passed tests (1)' })).toBeVisible();
+      await page.getByRole('button', { name: 'View all tests (1)' }).click();
+      const table = page.getByRole('region', { name: 'Scrollable test results table' });
+      await expect(table.getByText(expectedTitle, { exact: true })).toBeVisible();
     });
   }
 

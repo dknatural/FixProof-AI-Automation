@@ -21,11 +21,13 @@ test.describe('FPAI-5 Dashboard Analytics, Failure Grouping and Filtering', () =
     await page.getByRole('button', { name: 'View failed tests (1)' }).click();
     const results = page.getByRole('region', { name: 'Test results', exact: true });
     await expect(results.getByRole('heading', { name: 'Test Results' })).toBeVisible();
-    await expect(results.getByText('rejects invalid password')).toBeVisible();
-    await expect(results.getByRole('region', { name: 'Scrollable test results table' }).getByText('loads dashboard')).toHaveCount(0);
+    const table = results.getByRole('region', { name: 'Scrollable test results table' });
+    await expect(table.getByText('rejects invalid password')).toBeVisible();
+    await expect(table.getByText('loads dashboard')).toHaveCount(0);
+    await expect(table.getByText('handles empty report')).toHaveCount(0);
 
     await results.getByRole('button', { name: 'Clear all filters' }).click();
-    const table = results.getByRole('region', { name: 'Scrollable test results table' });
+    await expect(table.getByText('rejects invalid password')).toBeVisible();
     await expect(table.getByText('loads dashboard')).toBeVisible();
     await expect(table.getByText('handles empty report')).toBeVisible();
   });

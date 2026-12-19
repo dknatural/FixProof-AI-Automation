@@ -249,6 +249,12 @@ try {
     ], 2, testEnv, 2);
     assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
     console.log('PASS both unauthenticated investigation cases, exact HTTP 401 and zero additional provider calls');
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'Coverage') {
+    stage = 'coverage assertion checks';
+    await runPlaywright('coverage', [
+      '--grep', 'AC-07 prevents submitting|AC-01 parses supported|AC-09 filter and restore|AC-17 preserves|FPAI-8 AC-01',
+    ], 6, testEnv, 5);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
   } else if (process.env.LOCAL_REGRESSION_MODE === 'Full') {
     stage = 'full Chromium baseline';
     try {

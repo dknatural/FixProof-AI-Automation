@@ -33,6 +33,11 @@ Use `-Mode Full` for the complete Chromium regression. The launcher verifies
 38 discovered cases in nine spec files, runs the suite without a test filter,
 and writes the initial result under `results/full`.
 
+Use `-Mode Coverage` for the six enhanced checks across five files. This
+batch exercises password mismatch handling, both JSON parsers, dashboard
+filtering, skipped evidence and PDF structure. It verifies that the provider
+counter contains only the startup probe. Reports go to `results/coverage`.
+
 ## Verified single-run Chromium baseline
 
 On December 8, 2026 (America/New_York), the full isolated Docker run

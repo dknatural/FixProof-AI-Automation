@@ -93,6 +93,11 @@ test.describe('FPAI-3 Customer Signup and Registration', () => {
     const mismatch = page.getByTestId('signup-confirm-password-error');
     await expect(mismatch).toBeVisible();
     await expect(mismatch).toHaveText('Passwords do not match.');
+    // Keyboard submission must enforce the same mismatch check.
+    await page.getByTestId('signup-confirm-password').fill('Another@Pass123');
+    await page.getByTestId('signup-confirm-password').press('Enter');
+    await expect(mismatch).toBeVisible();
+    await expect(mismatch).toHaveText('Passwords do not match.');
     await expect(page).toHaveURL(/\/signup$/);
     await expect(page.getByTestId('signup-error-message')).toHaveCount(0);
     expect(submissions).toEqual([]);

@@ -68,18 +68,24 @@ test.describe('FPAI-7 Business Impact and Skipped Test Analysis', () => {
       }
     });
 
-    await analyzeReports(page);
-    await page
-      .getByRole('navigation', { name: 'Primary navigation' })
-      .getByRole('button', { name: 'Skipped Tests' })
-      .click();
+    for (const reason of ['Not applicable', 'Synthetic fixture unavailable']) {
+      const report = {
+        ...mixedJUnitReport,
+        content: mixedJUnitReport.content.replace('message="Not applicable"', 'message="' + reason + '"'),
+      };
+      await analyzeReports(page, [report]);
+      await page
+        .getByRole('navigation', { name: 'Primary navigation' })
+        .getByRole('button', { name: 'Skipped Tests' })
+        .click();
 
-    await page.getByRole('button', { name: 'handles empty report', exact: true }).click();
-    const drawer = page.getByRole('dialog', { name: 'Skipped test investigation' });
-    await expect(drawer).toBeVisible();
-    const evidence = drawer.locator('p:text-is("Evidence") + pre');
-    await expect(evidence).toBeVisible();
-    await expect(evidence).toHaveText('Not applicable');
+      await page.getByRole('button', { name: 'handles empty report', exact: true }).click();
+      const drawer = page.getByRole('dialog', { name: 'Skipped test investigation' });
+      await expect(drawer).toBeVisible();
+      const evidence = drawer.locator('p:text-is("Evidence") + pre');
+      await expect(evidence).toBeVisible();
+      await expect(evidence).toHaveText(reason);
+    }
     expect(investigationRequests).toEqual([]);
   });
 

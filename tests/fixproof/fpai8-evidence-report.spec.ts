@@ -25,6 +25,13 @@ test('FPAI-8 AC-01 through AC-03 and AC-22 generate a valid local evidence PDF w
   const pdf = await readFile(filePath);
   expect(pdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
   expect(pdf.length).toBeGreaterThan(100);
+  // A truncated download can still have a valid header and filename.
+  const trailer = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(pdf.subarray(-1024).toString('latin1'));
+  expect(trailer, 'PDF must end with a cross-reference offset and EOF marker').not.toBeNull();
+  const offset = Number(trailer![1]);
+  expect(offset).toBeLessThan(pdf.length);
+  // PDF permits either a classic xref table or an indirect xref stream object.
+  expect(pdf.subarray(offset, offset + 64).toString('ascii')).toMatch(/^(?:xref\s|\d+\s+\d+\s+obj\b)/);
   await expect(page.getByRole('button', { name: 'View all tests (3)' })).toBeVisible();
   expect(investigationRequests).toEqual([]);
 });
