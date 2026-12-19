@@ -36,6 +36,10 @@ export class AuthenticationPage extends BasePage {
       .getByRole('button', { name: 'Toggle account details' })
       .click();
     const signOut = this.page.getByRole('button', { name: /sign out|logout|log out/i });
-    await signOut.click();
+    await Promise.all([
+      this.page.waitForEvent('dialog', { predicate: (dialog) => dialog.type() === 'confirm' })
+        .then((dialog) => dialog.accept()),
+      signOut.click(),
+    ]);
   }
 }

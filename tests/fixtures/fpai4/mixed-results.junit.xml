@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="3" failures="1" skipped="1">
+  <testsuite name="report-parser" tests="3" failures="1" skipped="1">
+    <testcase classname="smoke" name="loads dashboard" />
+    <testcase classname="authentication" name="rejects invalid password">
+      <failure message="Expected login to be rejected">Invalid credentials</failure>
+    </testcase>
+    <testcase classname="reports" name="handles empty report">
+      <skipped message="Not applicable" />
+    </testcase>
+  </testsuite>
+</testsuites>
