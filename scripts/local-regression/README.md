@@ -29,8 +29,29 @@ passes, use `-Mode Targeted` to run FPAI-9 followed by the 11 historical
 Chromium failures. Each stage verifies its discovery count and uses one
 worker and zero retries.
 
+Use `-Mode Billing` for the 18 FPAI-10 through FPAI-14 cases in five files.
+Use `-Mode WorkspaceCheck` to verify those cases together with FPAI-4
+through FPAI-8 and smoke (38 tests). Billing, WorkspaceCheck, Gaps and Full
+load the application's unchanged billing-sandbox.sql fixture
+over the disposable database's Unix socket after isolation checks. Next.js
+uses an offline Stripe fetch mock and a per-run webhook secret. No hosted
+checkout page is opened. Enabling the sandbox requires authentication on the home
+route. Only billing and support tests use the sandbox server on loopback
+port 3001. The public workspace stays on port 3000. Both processes use
+the same isolated Auth gateway and disposable database.
+Use `-SupabaseCliPath` to select a cached CLI
+executable when offline npx cannot resolve the installed package.
+
+Use `-Mode Gaps` for 13 registration, reporting, contact and subscription
+checks. Gaps and Full provision two additional disposable accounts for
+renewal and cancellation. The signup case uses a fifth account. The paid
+AI scenario uses the secondary customer, the same browser cookies on port
+3000, and exactly five calls to the local mock. After Playwright succeeds,
+the driver verifies usage ownership, renewal and cancellation via read-only
+queries on the isolated database and records the result in `results/accounting.txt`.
+
 Use `-Mode Full` for the complete Chromium regression. The launcher verifies
-38 discovered cases in nine spec files, runs the suite without a test filter,
+61 discovered cases in 15 spec files, runs the suite without a test filter,
 and writes the initial result under `results/full`.
 
 Use `-Mode Coverage` for the six enhanced checks across five files. This

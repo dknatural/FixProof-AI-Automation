@@ -3,16 +3,18 @@ import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createServer as createTcpServer, connect } from 'node:net';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const origin = 'http://127.0.0.1:3000';
+const billingOrigin = 'http://127.0.0.1:3001';
 const authOrigin = 'http://127.0.0.1:55421';
 const counter = '/evidence/provider-calls.txt';
 const authUpstream = 'http://' + process.env.LOCAL_AUTH + ':9999';
-const mail = 'http://' + process.env.LOCAL_MAIL + ':8025';
+const { confirmation } = await import('/work/automation/tests/fixtures/mail.cjs');
 const key = 'isolated-regression-publishable-key';
 let app;
+let billingApp;
 let stage = 'network isolation';
 
 function listen(server, port) {
@@ -63,11 +65,11 @@ const gateway = createServer(async (request, response) => {
       return;
     }
     if (request.headers.origin) {
-      if (request.headers.origin !== origin) {
+      if (request.headers.origin !== origin && !(billingApp && request.headers.origin === billingOrigin)) {
         response.writeHead(403).end();
         return;
       }
-      response.setHeader('access-control-allow-origin', origin);
+      response.setHeader('access-control-allow-origin', request.headers.origin);
       response.setHeader('vary', 'Origin');
       if (request.method === 'OPTIONS') {
         response.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -110,19 +112,13 @@ async function provision() {
     email, password, confirmPassword: password,
   });
   assert.equal(signup.status, 202);
-  const tokenHash = await waitFor('synthetic confirmation email and token', async () => {
-    const { messages } = await (await fetchLocal(mail + '/api/v1/messages')).json();
-    const message = messages.find((entry) => entry.To.some((recipient) => recipient.Address === email));
-    if (!message) return;
-    const details = await (await fetchLocal(mail + '/api/v1/message/' + message.ID)).json();
-    return details.HTML.match(/#token_hash=([A-Za-z0-9_-]{32,256})/)?.[1];
-  });
+  const tokenHash = await waitFor('synthetic confirmation email and token', () => confirmation(email));
   assert.equal((await post(origin, '/auth/confirm', { tokenHash })).status, 200);
   const login = await post(authOrigin, '/auth/v1/token?grant_type=password', { email, password });
   assert.equal(login.status, 200);
   const { access_token, user } = await login.json();
   assert.ok(access_token && user.email_confirmed_at);
-  return { email, password };
+  return { email, password, id: user.id };
 }
 
 function waitForApp(path) {
@@ -212,6 +208,34 @@ try {
   };
   execFileSync(process.execPath, ['-e', "fetch('https://api.openai.com/v1/responses').then(async r => { if ((await r.json()).status !== 'completed') process.exit(1) })"], { env: appEnv });
   assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
+  // Billing enables a login gate on /. Keep the public workspace unchanged.
+  let webhookSecret;
+  const extended = ['Gaps', 'Full'].includes(process.env.LOCAL_REGRESSION_MODE);
+  if (extended) appEnv.NODE_OPTIONS += ' --require=/setup/mock-repair.cjs';
+  if (extended || ['Billing', 'WorkspaceCheck'].includes(process.env.LOCAL_REGRESSION_MODE)) {
+    const cwd = '/work/billing';
+    mkdirSync(cwd);
+    for (const file of ['src', 'public', 'certs', 'package.json', 'package-lock.json', 'next.config.ts', 'tsconfig.json']) {
+      cpSync('/work/app/' + file, cwd + '/' + file, { recursive: true });
+    }
+    symlinkSync('/work/app/node_modules', cwd + '/node_modules', 'dir');
+    webhookSecret = 'whsec_' + randomBytes(32).toString('hex');
+    const billingEnv = {
+      ...appEnv,
+      NODE_OPTIONS: appEnv.NODE_OPTIONS + ' --require=/setup/mock-stripe.cjs',
+      FIXPROOF_STRIPE_SANDBOX: 'true',
+      FIXPROOF_STRIPE_LOCAL_ORIGIN: billingOrigin,
+      FIXPROOF_STRIPE_TEST_KEY: 'sk_test_local_mock',
+      FIXPROOF_STRIPE_WEBHOOK_SECRET: webhookSecret,
+      FIXPROOF_STRIPE_MONTHLY_PRICE_ID: 'price_month',
+      FIXPROOF_STRIPE_ANNUAL_PRICE_ID: 'price_year',
+      FIXPROOF_STRIPE_PORTAL_CONFIGURATION_ID: 'bpc_local',
+    };
+    billingApp = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', '127.0.0.1', '-p', '3001'], {
+      cwd, env: billingEnv, stdio: 'ignore',
+    });
+    await waitFor('billing login', async () => (await fetchLocal(billingOrigin + '/login')).ok);
+  }
   app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', '127.0.0.1', '-p', '3000'], {
     cwd: '/work/app', env: appEnv, stdio: 'ignore',
   });
@@ -239,8 +263,22 @@ try {
     FIXPROOF_SECONDARY_CUSTOMER_PASSWORD: secondary.password,
     FIXPROOF_TEST_PROVIDER_CALLS: counter,
     FIXPROOF_LOCAL_ISOLATION_VERIFIED: 'true',
+    LOCAL_WEBHOOK_SECRET: webhookSecret,
+    LOCAL_MAIL: process.env.LOCAL_MAIL,
   };
-  if (process.env.LOCAL_REGRESSION_MODE === 'Security') {
+  if (extended) {
+    const renewal = await provision();
+    const cancel = await provision();
+    testEnv.LOCAL_AI_ACCOUNT = JSON.stringify(secondary);
+    testEnv.LOCAL_RENEW_ACCOUNT = JSON.stringify(renewal);
+    testEnv.LOCAL_CANCEL_ACCOUNT = JSON.stringify(cancel);
+    writeFileSync('/evidence/scenario-ids.json', JSON.stringify([secondary.id, renewal.id, cancel.id]));
+  }
+  if (process.env.LOCAL_REGRESSION_MODE === 'Gaps') {
+    stage = 'registration, reporting and paid access';
+    await runPlaywright('gaps', ['--grep', 'L03-01|L05-01|L09-01|L11-05|L12-0[45]|AC-10 and AC-11 open|AC-18 does not invent|FPAI-8 AC-01|FPAI-14 L14'], 13, testEnv, 7);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n'.repeat(6));
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'Security') {
     stage = 'unauthenticated investigation checks';
     await runPlaywright('security', [
       'tests/fixproof/fpai2-authentication.spec.ts',
@@ -255,10 +293,19 @@ try {
       '--grep', 'AC-07 prevents submitting|AC-01 parses supported|AC-09 filter and restore|AC-17 preserves|FPAI-8 AC-01',
     ], 6, testEnv, 5);
     assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'WorkspaceCheck') {
+    stage = 'billing and public workspace compatibility';
+    await runPlaywright('workspace', ['fpai(1[0-4]|[4-8])-|smoke.spec.ts'], 38, testEnv, 11);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'Billing') {
+    stage = 'billing and support';
+    await runPlaywright('billing', ['fpai1[0-4]-'], 18, testEnv, 5);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
   } else if (process.env.LOCAL_REGRESSION_MODE === 'Full') {
     stage = 'full Chromium baseline';
     try {
-      await runPlaywright('full', [], 38, testEnv, 9);
+      await runPlaywright('full', [], 61, testEnv, 15);
+      assert.equal(readFileSync(counter, 'utf8'), 'mock\n'.repeat(6));
     } finally {
       const calls = readFileSync(counter, 'utf8').split('\n').filter(Boolean).length;
       console.log('Provider mock calls: ' + calls + ' total; ' + (calls - 1) + ' during regression');
@@ -313,6 +360,7 @@ try {
   process.exitCode = 1;
 } finally {
   app?.kill();
+  billingApp?.kill();
   gateway.closeAllConnections();
   gateway.close();
   database.close();

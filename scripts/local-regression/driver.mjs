@@ -137,6 +137,14 @@ function runIsolatedRegression({ database, network, auth, mail, certificate, rep
     const routes = docker(['exec', name, 'cat', '/proc/net/route']);
     assert.ok(!routes.split('\n').some((line) => line.trim().split(/\s+/)[1] === '00000000'));
   }
+  if (['Billing', 'Full', 'WorkspaceCheck', 'Gaps'].includes(process.env.FIXPROOF_REGRESSION_MODE)) {
+    setPhase(runtime, 'disposable sandbox billing fixture');
+    assert.match(database, /^supabase_db_fixproof-recovery-[a-f0-9]{12}$/);
+    docker(['exec', '-i', database, 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1',
+      '-U', 'supabase_admin', '-d', 'postgres'], readFileSync(join(repository, 'database/billing-sandbox.sql'), 'utf8'));
+    cpSync(join(automation, 'scripts/local-regression/mock-stripe.cjs'), join(setup, 'mock-stripe.cjs'));
+    cpSync(join(automation, 'scripts/local-regression/mock-repair.cjs'), join(setup, 'mock-repair.cjs'));
+  }
   const mounts = [
     [setup, '/setup', true], [evidence, '/evidence', false],
     ...['src', 'public'].map((dir) => [join(repository, dir), '/work/app/' + dir, true]),
@@ -166,4 +174,22 @@ function runIsolatedRegression({ database, network, auth, mail, certificate, rep
     setPhase(runtime, `docker start -a (exit=${result.status}, signal=${result.signal}, spawnError=${result.error?.code ?? 'none'})`);
   }
   assert.equal(result.status, 0);
+  if (['Gaps', 'Full'].includes(process.env.FIXPROOF_REGRESSION_MODE)) {
+    setPhase(runtime, 'verify disposable customer accounting');
+    const ids = JSON.parse(readFileSync(join(evidence, 'scenario-ids.json'), 'utf8'));
+    assert.equal(new Set(ids).size, 3);
+    for (const id of ids) assert.match(id, /^[a-f0-9-]{36}$/);
+    const [owner, renewal, canceled] = ids;
+    const totals = docker(['exec', '-i', database, 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1',
+      '-U', 'supabase_admin', '-d', 'postgres'], `
+      SELECT count(*), count(*) FILTER (WHERE r.customer_id='${owner}' AND r.status='completed'
+        AND e.input_tokens=1 AND e.output_tokens=1 AND e.estimated_cost_usd>0)
+      FROM fixproof_private.ai_usage_events e JOIN fixproof_private.ai_budget_reservations r ON r.id=e.reservation_id;
+      SELECT count(*) FROM fixproof_private.sandbox_billing WHERE customer_id='${renewal}'
+        AND paid_invoice_id LIKE 'in_renewed_%' AND paid_until>now() AND grace_until IS NULL;
+      SELECT count(*) FROM fixproof_private.sandbox_billing WHERE customer_id='${canceled}' AND paid_until<now();
+    `);
+    assert.equal(totals.replaceAll('\r', ''), '5|5\n1\n1');
+    writeFileSync(join(evidence, 'accounting.txt'), 'PASS five owner usage records, renewal and cancellation\n');
+  }
 }

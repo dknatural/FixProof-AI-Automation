@@ -4,6 +4,17 @@ This repository is the TypeScript and Playwright automation project for FixProof
 AI. It reuses the existing fixtures, API/PostgreSQL utilities, reporting, and
 Jira/Zephyr integrations.
 
+## Official Chromium regression baseline
+
+**December 19, 2026 — PASS.** All 61 tests across 15 specifications passed
+in one isolated Chromium run (100%) in 3 minutes 29.41 seconds. There were
+zero failures, skips, retries, flaky results or incomplete tests. Playwright,
+Allure and JUnit agree. All 13 identified Jira stories have linked automation.
+
+See the [verified results](FPAI-coverage.md) and [test mappings](FPAI-traceability.csv).
+The [isolated launcher](scripts/local-regression/README.md) uses disposable
+local services and mocked providers. Generated reports remain local.
+
 ## Quick start
 
 1. Use Node.js 22 or newer.

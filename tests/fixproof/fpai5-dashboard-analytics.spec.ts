@@ -1,8 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { env } from '../../config/env';
-import { analyzeReports, criterion } from '../fixtures/fixproof-reports';
+import { analyzeReports, criterion, mixedJUnitReport } from '../fixtures/fixproof-reports';
 
 test.describe('FPAI-5 Dashboard Analytics, Failure Grouping and Filtering', () => {
+  test('L05-01 AC pending separates distinct failure evidence', async ({ page }) => {
+    criterion(test.info(), 'FPAI-5', ['AC pending']);
+    await analyzeReports(page, [{ ...mixedJUnitReport, content: mixedJUnitReport.content
+      .replace('<skipped message="Not applicable" />', '<failure message="Timeout waiting for upload">TimeoutError</failure>')
+      .replace('skipped="1"', 'skipped="0"').replace('failures="1"', 'failures="2"') }]);
+    await page.getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('button', { name: 'Failure Groups' }).click();
+    const groups = page.locator('details').filter({ hasText: 'Investigate group' });
+    await expect(groups).toHaveCount(2);
+    for (const name of ['handles empty report', 'rejects invalid password']) {
+      const group = groups.filter({ hasText: name });
+      await expect(group).toHaveCount(1);
+      await group.locator('summary').click();
+      await expect(group.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+      await expect(group.getByRole('button', { name: 'Analyze failure' })).toHaveCount(1);
+    }
+  });
+
   test('AC-02 and AC-03 show accurate summary metrics and pass rate', async ({ page }) => {
     criterion(test.info(), 'FPAI-5', ['AC-02', 'AC-03']);
     await analyzeReports(page);

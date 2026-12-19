@@ -1,11 +1,137 @@
 # FixProof AI coverage review
 
+## Official Chromium baseline, December 19, 2026 — PASS
+
+The suite contains 61 cases across 15 specs. Of these, 60 have story
+links and one is smoke. All 13 locally identified stories have at least one
+test. The [matrix](FPAI-traceability.csv) uses one row per story/reference
+link plus one smoke row. Count distinct test titles to avoid double counting.
+Consolidated records the official run. Earlier execution columns are historical.
+Incomplete means no final result was recorded in that earlier run.
+
+### Execution evidence
+
+**Milestone complete.** All 61 tests passed (100%) in 3 minutes 29.41 seconds
+on one Chromium worker. Zero failures, errors, skips, retries, flaky results
+or incomplete cases were recorded. Both FPAI-3 legal popup cases passed.
+Playwright, Allure and JUnit independently confirmed the same result.
+The disposable database checks confirmed five usage records for the paid
+customer, renewal and cancellation. Only the outer Docker timeout was
+extended for this run. Test timeouts and assertions were unchanged.
+
+The local run directory is `local-regression-b628979caeb2423bb64bdd1c0e337f93/results/full/`.
+It contains `html/index.html`, `allure-html/index.html`, `junit.xml` and
+`results.json`. Generated artifacts are excluded from Git.
+
+### Earlier runs before acceptance
+
+| Run | Passed | Failed | Skipped | Incomplete | Local reports |
+|---|---:|---:|---:|---:|---|
+| GapCheck | 13 | 0 | 0 | 0 | [Playwright](local-regression-1b75c38b0d8942aebfe61303e1e5f251/results/gaps/html/index.html), [JUnit](local-regression-1b75c38b0d8942aebfe61303e1e5f251/results/gaps/junit.xml), [Allure](local-regression-1b75c38b0d8942aebfe61303e1e5f251/results/gaps/allure-html/index.html) |
+| ExpandedCheck | 11 | 1 | 0 recorded | 1 | [Partial Allure](local-regression-4c10f7e27b914e22ac3540afe471857d/results/gaps/allure-html/index.html) |
+| InterruptedFull | 6 | 0 recorded | 0 recorded | 55 | [Partial Allure](local-regression-b87b7fc154e14c348bcfd702021e0737/results/full/allure-html/index.html) |
+
+GapCheck completed both popup cases and [database accounting](local-regression-1b75c38b0d8942aebfe61303e1e5f251/results/accounting.txt).
+ExpandedCheck added declined PaymentIntent and wrong invoice amount rejection
+plus failure events 71 and 73 hours old around the 72-hour grace limit.
+These passed. The Terms case timed out reaching /signup from /login before
+opening the popup. Privacy had no final result. The helper now checks the
+signup href and waits for navigation alongside the click. The full run
+ended before this change could be exercised. The two interrupted runs did
+not finalize Playwright HTML, JUnit or post-run database assertions.
+
+### Evidence and requirements
+
+Jira MCP was unavailable. No new AC numbers were assigned. The only locally
+approved mappings are [FPAI-2 AC-08, FPAI-3 AC-07 and FPAI-7 AC-17](zephyr/approved-criteria.md).
+Other references are inherited or pending. A Jira AC percentage cannot be
+computed without the applicable criteria. The local IDs identify tests.
+
+The legal-page failures were outdated automation. Application commit
+`e59841f` explicitly changed both return links from /signup to /login.
+Both popup tests check the exact accessible name, href and login destination,
+then verify every original form value and consent after closing the popup.
+
+| Test | Story links | Business behavior exercised |
+|---|---|---|
+| L03-01 | FPAI-3 | Submit a fresh synthetic account, retrieve its Mailpit confirmation, confirm, clear cookies, sign in and sign out |
+| L05-01 | FPAI-5 | Keep two unrelated failures in distinct groups with one affected execution each |
+| L09-01 | FPAI-6, 9, 10, 11, 13 | Reject Free access, confirm payment, replay completion, isolate the other customer, preserve valid repairs and suppress unmatched or ambiguous ones, account for five calls and reject the sixth |
+| L11-05 | FPAI-11 | Follow the intercepted checkout redirect, process unpaid completion, return on cancellation and retain Free access with resumable checkout |
+| L12-04 | FPAI-12, 13 | Verify grace and recovery, late events, renewed invoice persistence and customer-specific portal destination |
+| L12-05 | FPAI-12, 13 | Ended subscription overrides a future invoice end date, returns to Free and denies AI |
+
+Existing FPAI-7 AC-18 now verifies the exact missing-reason evidence and
+unknown intent. FPAI-8 checks the source, counts, pass rate, failure and
+suite attribution in the exporter's uncompressed PDF text operators. FPAI-14
+checks the copied email and live status message for each tested dialog.
+
+The runner uses disposable Mailpit, Auth and PostgreSQL. Stripe resources
+are synthetic snapshots keyed to individual checkout attempts. Provider
+usage is mocked. The driver checks usage ownership, renewal and canceled
+periods with read-only SQL. The public and billing apps remain separate.
+
+Remaining limits include hosted payment and portal screens, customer
+invoice download and email receipts, initiating subscription cancellation
+inside Stripe, actual provider quality, a full PDF renderer and a formal
+accessibility audit. The request limit is local to the server process.
+Budget exhaustion and limits for hosted plans remain unverified.
+
+## Historical billing and support automation, December 19, 2026
+
+Chromium discovers 55 cases in 14 files. Of these, 54 link to the 13 stories
+in the local matrix and one is unlinked smoke. Story presence rose from
+8/13 to 13/13. All five new stories have partial scenario coverage.
+Jira MCP was unavailable. The approved criteria file contains no criteria
+for these five stories. Local IDs below identify tests, not Jira criteria.
+No new Jira AC was verified. The denominator and AC coverage percentage
+remain unknown. Expected behavior comes from the requested scenarios and
+the local application implementation. See [traceability](FPAI-traceability.csv)
+for individual test titles, paths and outcomes.
+
+| Story | Jira AC | Local IDs | Automated behavior | Remaining gaps |
+|---|---|---|---|---|
+| FPAI-10 | Pending | L10-01–02 | Login restriction, Free limits shown, Individual features, $5.99 monthly, $59.99 annual and savings | Actual limit enforcement and paid access |
+| FPAI-11 | Pending | L11-01–04 | Anonymous, invalid interval and origin denials, both mock USD checkout sessions, reuse, conflicting interval, repeated expiration and return to Free options | Paid and declined transactions, cancellation and browser redirects |
+| FPAI-12 | Pending | L12-01–03 | Portal denial for anonymous, foreign origin and Free customer requests | Paid portal, cancellation, paid-through access, renewal, grace period, downgrade, resubscription and receipts |
+| FPAI-13 | Pending | L13-01–05 | Signed unrelated event redelivery, tampering, old and future timestamps and live-mode rejection. L11-03/04 also exercise signed expiration twice. | Paid event replay and ordering, persistent entitlement updates and cross-user isolation |
+| FPAI-14 | Pending | L14-01–03 | Login and mobile signup contact, support and billing destinations, authenticated billing dialog, keyboard focus and accessible description | Clipboard contents, workspace support and broader accessibility checks |
+
+The isolated runner loads the existing sandbox SQL fixture in disposable
+PostgreSQL and intercepts Stripe API calls locally. The mock validates the
+session request and supplies synthetic prices and URLs. No hosted payment
+page opens. Contact actions open dialogs and do not send mail.
+
+Targeted run `local-regression-2ee474f045a443339fe81e238bd51b4c/results/billing/`
+recorded 14 passes and three failures (L11-03, L11-04, L12-03). Next.js
+returned additional cache directives. The shared assertion now checks for
+the no-store directive within the list. The original failures remain in
+the Focused column. For FPAI-2 through FPAI-9 the CSV retains historical
+results from the earlier assessment.
+
+The single consolidated Chromium run at
+`local-regression-947c2469680e4a438f1eaa7a31fad1c4/results/full/`
+completed 55 tests in 416.6 seconds. All 17 new cases passed. JUnit recorded
+35 passes, two existing FPAI-3 legal-link failures and 18 workspace errors.
+Enabling sandbox billing on the public server introduced a login redirect
+before FPAI-4 through FPAI-8 could upload reports. These were runner errors.
+
+The corrected launcher keeps the public server on port 3000 and runs billing
+on port 3001 in the same isolated container. A separate compatibility check at
+`local-regression-72cb1b12b9ee44b1bbbc17d96dbb9ba5/results/workspace/`
+passed all 36 cases in 102.3 seconds (17 new, 18 affected workspace and
+one smoke). No second full regression was run. All runs finalized Playwright
+HTML, Allure HTML and JUnit with zero skipped, flaky or incomplete tests.
+No implemented case remained blocked. Jira AC mapping remains blocked.
+
+## Previous assessment before billing and support
+
 Implementation update for 2b5d049, December 19, 2026. The Atlassian endpoint
 in .mcp.json and .vscode/mcp.json returned `not_logged_in` in Codex. The
 isolated launcher used Playwright CLI. FPAI-10 through FPAI-14 remain
 blocked pending Jira descriptions, acceptance criteria and business rules.
 
-## Implementation and execution
+### Earlier implementation and execution
 
 Six existing tests were enhanced on feature/fpai-coverage-assessment.
 The focused batch passed all six in 26.2 seconds with zero failed, skipped
@@ -38,7 +164,7 @@ this as an application defect or changing either assertion.
 | FPAI-7 AC-17 | The evidence drawer must reproduce two different supplied skip reasons across separate uploads. |
 | FPAI-8 AC-01 through AC-03 and AC-22 | The PDF must end with a cross-reference pointer and EOF marker. The pointer must lead to a table or indirect object. |
 
-## What the matrix measures
+### Earlier matrix scope
 
 [Traceability CSV](FPAI-traceability.csv) contains 65 test-to-reference links
 across 37 tests and 57 distinct story/AC pairs, plus five story placeholders.
@@ -53,7 +179,7 @@ partial or absent story coverage remain unknown. Both before and after,
 38 tests include 37 linked to eight stories. No new cases, newly verified
 criteria or newly automated stories are claimed. No confirmed application defects.
 
-## Assertion evidence and next review
+### Earlier assertion evidence
 
 | Scope | Tests | Observed checks and limits |
 |---|---:|---|
@@ -85,11 +211,7 @@ under `local-regression-4afa27f27bb14515bcbccf156c103eaa/results/full/`
 include `html/index.html`, `allure-html/index.html`, `junit.xml` and
 `results.json`. These remain local.
 
-## Resume
+## Jira reconciliation
 
-Retrieve all FPAI stories across statuses and sprints, including additional
-stories. Replace placeholders with Jira text and compare each required outcome
-against assertions across files. Count each applicable AC once and report
-fully covered ACs divided by applicable automatable ACs with exclusions listed.
-Investigate the runtime timeout before the next regression. Keep Jira updates,
-pushes and PR creation pending owner approval.
+Map the local IDs to approved criteria when available. Count each applicable
+criterion once, including where multiple tests exercise the same behavior.

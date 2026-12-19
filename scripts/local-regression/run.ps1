@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$ApplicationRepository,
-    [ValidateSet('Focused', 'Targeted', 'Full', 'Security', 'Coverage')][string]$Mode = 'Focused',
+    [ValidateSet('Focused', 'Targeted', 'Full', 'Security', 'Coverage', 'Billing', 'WorkspaceCheck', 'Gaps')][string]$Mode = 'Focused',
+    [string]$SupabaseCliPath,
     [ValidatePattern('^[a-f0-9]{32}$')][string]$RunId,
     [switch]$UsePreparedImage,
     [switch]$PrepareOnly
@@ -64,13 +65,15 @@ try {
         [IO.File]::WriteAllText($temporary, $contents.Replace($assignment, ('$project = ''' + $project + '''')))
         $launcher = $temporary
     }
-    & $launcher -Baseline Absent -Suite Replay,Lifecycle
+    $cliOptions = @{}
+    if ($SupabaseCliPath) { $cliOptions.SupabaseCliPath = $SupabaseCliPath }
+    & $launcher -Baseline Absent -Suite Replay,Lifecycle @cliOptions
 } finally {
     if ($temporary -and (Test-Path -LiteralPath $temporary)) { Remove-Item -LiteralPath $temporary }
     $allure = Join-Path $automation 'node_modules/.bin/allure.cmd'
     if ((Test-Path -LiteralPath $allure) -and (Get-Command java -ErrorAction SilentlyContinue)) {
         $env:ALLURE_NO_ANALYTICS = '1'
-        foreach ($stage in @('security', 'login', 'refresh', 'logout', 'targeted', 'coverage', 'full')) {
+        foreach ($stage in @('security', 'login', 'refresh', 'logout', 'targeted', 'coverage', 'billing', 'workspace', 'gaps', 'full')) {
             $results = Join-Path $run "results/$stage/allure-results"
             if (Test-Path -LiteralPath $results) {
                 & $allure generate $results -o (Join-Path $run "results/$stage/allure-html")

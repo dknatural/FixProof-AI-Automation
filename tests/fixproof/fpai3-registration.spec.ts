@@ -1,13 +1,52 @@
 import { expect, test } from '@playwright/test';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { AuthenticationPage } from '../../src/pages/authentication.page';
 import { criterion } from '../fixtures/fixproof-reports';
 
 async function openSignup(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/login');
-  await page.getByTestId('signup-link').click();
+  const signup = page.getByTestId('signup-link');
+  await expect(signup).toHaveAttribute('href', '/signup');
+  await Promise.all([page.waitForURL(/\/signup$/), signup.click()]);
   await expect(page).toHaveURL(/\/signup$/);
 }
 
+test.use({ trace: 'off' });
 test.describe('FPAI-3 Customer Signup and Registration', () => {
+  test.describe('Isolated signup', () => {
+    test('L03-01 AC pending registers, confirms and signs in a new customer', async ({ page, baseURL }) => {
+      criterion(test.info(), 'FPAI-3', ['AC pending']);
+      test.skip(process.env.FIXPROOF_LOCAL_ISOLATION_VERIFIED !== 'true' ||
+        baseURL !== 'http://127.0.0.1:3000' || !process.env.LOCAL_MAIL, 'Requires isolated Mailpit');
+      const email = randomUUID() + '@example.com';
+      const password = 'Local-Aa!' + randomBytes(12).toString('hex');
+      await openSignup(page);
+      await page.getByTestId('signup-full-name').fill('Synthetic Registration');
+      await page.getByTestId('signup-email').fill(email);
+      await page.getByTestId('signup-password').fill(password);
+      await page.getByTestId('signup-confirm-password').fill(password);
+      await page.getByTestId('signup-terms-checkbox').check();
+      const response = page.waitForResponse(r => r.url().endsWith('/api/auth/signup') && r.request().method() === 'POST');
+      await page.getByTestId('signup-submit-button').click();
+      expect((await response).status()).toBe(202);
+      await expect(page.getByText(/check your email for a confirmation link/i)).toBeVisible();
+      const { confirmation } = require('../fixtures/mail.cjs');
+      let token: string | undefined;
+      await expect.poll(async () => Boolean(token = await confirmation(email))).toBe(true);
+      const confirmed = await page.request.post('/auth/confirm', {
+        headers: { origin: baseURL! }, data: { tokenHash: token }, maxRedirects: 0,
+      });
+      expect(confirmed.status()).toBe(200);
+      await page.context().clearCookies();
+      const auth = new AuthenticationPage(page);
+      await auth.open();
+      await auth.login(email, password);
+      await expect(page).toHaveURL(baseURL + '/');
+      await auth.logout();
+      await expect(page).toHaveURL(/\/login$/);
+    });
+  });
+
   test('AC-01 and AC-02 show the signup flow and required controls', async ({ page }) => {
     criterion(test.info(), 'FPAI-3', ['AC-01', 'AC-02']);
     await openSignup(page);
@@ -163,9 +202,12 @@ test.describe('FPAI-3 Customer Signup and Registration', () => {
       await expect(popup).toHaveURL(document.path);
       await expect(popup.getByRole('heading', { name: document.title, exact: true })).toBeVisible();
       await expect(popup.getByText(/^Version\s/i)).toBeVisible();
-      const returnLink = popup.getByRole('link', { name: 'Back to registration' });
+      const returnLink = popup.getByRole('link', { name: 'Back to sign in', exact: true });
       await expect(returnLink).toBeVisible();
-      await expect(returnLink).toHaveAttribute('href', '/signup');
+      await expect(returnLink).toHaveAttribute('href', '/login');
+      await returnLink.click();
+      await expect(popup).toHaveURL(/\/login$/);
+      await expect(popup.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
       await popup.close();
 
       await expect(page).toHaveURL(/\/signup$/);

@@ -102,5 +102,9 @@ test.describe('FPAI-7 Business Impact and Skipped Test Analysis', () => {
       .click();
 
     await expect(page.getByText(/Unknown — 1/)).toBeVisible();
+    await page.getByRole('button', { name: 'handles empty report', exact: true }).click();
+    const drawer = page.getByRole('dialog', { name: 'Skipped test investigation' });
+    await expect(drawer.locator('p:text-is("Evidence") + pre')).toHaveText('No skip reason supplied');
+    await expect(drawer.getByText('Intent: Unknown', { exact: true })).toBeVisible();
   });
 });

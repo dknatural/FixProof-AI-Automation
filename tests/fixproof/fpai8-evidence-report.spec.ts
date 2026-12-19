@@ -25,6 +25,14 @@ test('FPAI-8 AC-01 through AC-03 and AC-22 generate a valid local evidence PDF w
   const pdf = await readFile(filePath);
   expect(pdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
   expect(pdf.length).toBeGreaterThan(100);
+  // The frozen jsPDF exporter uses uncompressed literal text operators for ASCII.
+  const text = Array.from(pdf.toString('latin1').matchAll(/\(((?:\\.|[^\\()])*)\)\s*Tj/g),
+    match => match[1]!.replace(/\\([()\\])/g, '$1')).join(' ').replace(/\s+/g, ' ');
+  expect(text).toContain('Source: mixed-results.junit.xml');
+  expect(text).toContain('Total: 3 Passed: 1 Failed: 1 Skipped: 1');
+  expect(text).toContain('Pass rate: 33.3%');
+  expect(text).toContain('rejects invalid password / authentication');
+  expect(text).toContain('reports: 0/1 passed; 0 failed; 1 skipped');
   // A truncated download can still have a valid header and filename.
   const trailer = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(pdf.subarray(-1024).toString('latin1'));
   expect(trailer, 'PDF must end with a cross-reference offset and EOF marker').not.toBeNull();
