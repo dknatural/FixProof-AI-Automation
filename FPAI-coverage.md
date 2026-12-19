@@ -1,9 +1,42 @@
 # FixProof AI coverage review
 
-Provisional review of a4437a6, December 19, 2026. The repository declares an
-Atlassian endpoint in .mcp.json. This session exposed neither Jira nor Playwright
-MCP. Playwright CLI discovery was available. GitHub showed no open PRs and
-two remote branches, main and feature/isolated-chromium-regression.
+Implementation update for 2b5d049, December 19, 2026. The Atlassian endpoint
+in .mcp.json and .vscode/mcp.json returned `not_logged_in` in Codex. The
+isolated launcher used Playwright CLI. FPAI-10 through FPAI-14 remain
+blocked pending Jira descriptions, acceptance criteria and business rules.
+
+## Implementation and execution
+
+Six existing tests were enhanced on feature/fpai-coverage-assessment.
+The focused batch passed all six in 26.2 seconds with zero failed, skipped
+or flaky cases and no additional mock provider calls. Artifacts are under
+`local-regression-f53d700d8a96484b9c1f331f893f9777/results/coverage/`.
+The initial offline startup requested uncached Supabase CLI 3.6.0. Local
+validation used cached 3.5.0 via a process-scoped wrapper for disposable
+projects. No dependency or application changes were made.
+
+The single consolidated run hit the 900-second Docker driver timeout.
+Allure recorded 28 passes, two failures and no skipped or flaky results.
+Eight cases have no final result (five FPAI-7, FPAI-8, FPAI-9 and smoke).
+The CSV omits unlinked smoke. Focused results are separate and do not
+fill in missing full-run results. Partial Allure evidence is under
+`local-regression-871f7a24729c4b9aba8c2727be5f21ad/results/full/allure-html/index.html`.
+Playwright HTML and JUnit finalized only for the focused batch.
+
+Both FPAI-3 legal popup tests (AC-10 and AC-11) failed before checking
+form retention. The Terms and Privacy snapshots in the full run's
+`artifacts/*/error-context.md` show “Back to sign in” pointing to
+`/login`. The baseline expects “Back to registration” pointing to
+`/signup`. Confirm the intended destination in Jira before classifying
+this as an application defect or changing either assertion.
+
+| Existing reference | Additional assertions |
+|---|---|
+| FPAI-3 AC-07 | A second mismatched confirmation submitted with Enter retains the error and sends no signup POST. |
+| FPAI-4 AC-01 and AC-02 | Both JSON formats must show one passed test and the exact fixture title in the results table. |
+| FPAI-5 AC-05, AC-07 and AC-09 | The failed filter excludes skipped and passed rows. Clearing it restores all three named outcomes. |
+| FPAI-7 AC-17 | The evidence drawer must reproduce two different supplied skip reasons across separate uploads. |
+| FPAI-8 AC-01 through AC-03 and AC-22 | The PDF must end with a cross-reference pointer and EOF marker. The pointer must lead to a table or indirect object. |
 
 ## What the matrix measures
 
@@ -16,8 +49,9 @@ across the story. No missing IDs were extrapolated.
 
 Zero Jira issues retrieved. Project size, status, descriptions, business rules,
 applicable AC count, coverage before and after, manual exemptions and full,
-partial or absent story coverage remain unknown. No tests added or enhanced.
-No new execution or confirmed application defects.
+partial or absent story coverage remain unknown. Both before and after,
+38 tests include 37 linked to eight stories. No new cases, newly verified
+criteria or newly automated stories are claimed. No confirmed application defects.
 
 ## Assertion evidence and next review
 
@@ -32,7 +66,7 @@ No new execution or confirmed application defects.
 | P3 FPAI-3 | 9 | Required attributes, password controls, mismatch, consent, legal links and retained values. No successful account creation asserted. |
 | P3 FPAI-14 | 0 linked | No matching contact or support flow found. Verify submission rules before mocking delivery. |
 | FPAI-2 | 9 | Login controls, rejected credentials, required fields, refresh, logout, dashboard 404 and API denial. Leaving login alone cannot establish identity. Four cases depend on configured credentials. |
-| FPAI-4 | 7 | JUnit details, aggregate counts, selection limit, invalid inputs and local analysis. Both JSON cases annotate AC-02 but only check completion and count. |
+| FPAI-4 | 7 | JUnit details, aggregate counts, selection limit, invalid inputs and local analysis. Both JSON cases now verify title and pass count. |
 
 The authentication page object encapsulates login controls. Report tests share
 synthetic fixtures and analysis helpers. API denial uses Playwright request
@@ -57,6 +91,5 @@ Retrieve all FPAI stories across statuses and sprints, including additional
 stories. Replace placeholders with Jira text and compare each required outcome
 against assertions across files. Count each applicable AC once and report
 fully covered ACs divided by applicable automatable ACs with exclusions listed.
-Extend shared checks first, validate changes in verified local isolation,
-then run one consolidated Chromium regression. Keep Jira updates, pushes
-and PR creation pending owner approval.
+Investigate the runtime timeout before the next regression. Keep Jira updates,
+pushes and PR creation pending owner approval.
