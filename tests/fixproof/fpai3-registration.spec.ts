@@ -38,12 +38,29 @@ test.describe('FPAI-3 Customer Signup and Registration', () => {
       });
       expect(confirmed.status()).toBe(200);
       await page.context().clearCookies();
+      const replay = await page.request.post('/auth/confirm', {
+        headers: { origin: baseURL! }, data: { tokenHash: token }, maxRedirects: 0,
+      });
+      expect(replay.status()).toBe(401);
+      expect(await replay.json()).toEqual({ completed: false });
       const auth = new AuthenticationPage(page);
       await auth.open();
       await auth.login(email, password);
       await expect(page).toHaveURL(baseURL + '/');
       await auth.logout();
       await expect(page).toHaveURL(/\/login$/);
+
+      const recover = (data: object) => page.request.post('/api/auth/recovery', {
+        headers: { origin: baseURL! }, data, maxRedirects: 0,
+      });
+      expect((await recover({ action: 'request', email })).status()).toBe(202);
+      await expect.poll(async () => Boolean(token = await confirmation(email, true))).toBe(true);
+      const replacement = 'Reset-Aa!' + randomBytes(12).toString('hex');
+      const reset = { action: 'reset', tokenHash: token, password: replacement, confirmation: replacement };
+      expect((await recover(reset)).status()).toBe(200);
+      expect((await recover(reset)).status()).toBe(401);
+      await auth.login(email, replacement);
+      await expect(page).toHaveURL(baseURL + '/');
     });
   });
 

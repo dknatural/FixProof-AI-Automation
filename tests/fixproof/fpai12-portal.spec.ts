@@ -7,7 +7,7 @@ test('FPAI-12 L12-01 AC pending denies anonymous portal access', async ({ reques
 });
 
 test('FPAI-12 L12-02 AC pending rejects foreign portal origins', async ({ request }) => {
-  await denied(request, 'portal', 403, 'Local origin required.', 'https://foreign.invalid');
+  await denied(request, 'portal', 403, 'Same origin required.', 'https://foreign.invalid');
 });
 
 test('FPAI-12 L12-03 AC pending Free customer cannot open Stripe portal', async ({ customer }) => {

@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string]$ApplicationRepository,
-    [ValidateSet('Focused', 'Targeted', 'Full', 'Security', 'Coverage', 'Billing', 'WorkspaceCheck', 'Gaps')][string]$Mode = 'Focused',
+    [ValidateSet('Focused', 'Targeted', 'Full', 'Security', 'Coverage', 'Billing', 'WorkspaceCheck', 'Gaps', 'Commercial', 'CommercialCore')][string]$Mode = 'Focused',
     [string]$SupabaseCliPath,
     [ValidatePattern('^[a-f0-9]{32}$')][string]$RunId,
     [switch]$UsePreparedImage,
@@ -73,7 +73,7 @@ try {
     $allure = Join-Path $automation 'node_modules/.bin/allure.cmd'
     if ((Test-Path -LiteralPath $allure) -and (Get-Command java -ErrorAction SilentlyContinue)) {
         $env:ALLURE_NO_ANALYTICS = '1'
-        foreach ($stage in @('security', 'login', 'refresh', 'logout', 'targeted', 'coverage', 'billing', 'workspace', 'gaps', 'full')) {
+        foreach ($stage in @('security', 'login', 'refresh', 'logout', 'targeted', 'coverage', 'billing', 'workspace', 'gaps', 'commercial', 'commercial-core', 'full')) {
             $results = Join-Path $run "results/$stage/allure-results"
             if (Test-Path -LiteralPath $results) {
                 & $allure generate $results -o (Join-Path $run "results/$stage/allure-html")

@@ -31,7 +31,7 @@ test('FPAI-11 L11-01 AC pending denies both anonymous checkout intervals', async
 
 test('FPAI-11 L11-02 AC pending rejects unsupported intervals and foreign origins', async ({ request }) => {
   await denied(request, 'checkout?interval=week', 400, 'Unknown billing interval.');
-  await denied(request, 'checkout', 403, 'Local origin required.', 'https://foreign.invalid');
+  await denied(request, 'checkout', 403, 'Same origin required.', 'https://foreign.invalid');
 });
 
 for (const [id, interval, other] of [['L11-03', 'month', 'year'], ['L11-04', 'year', 'month']] as const) {

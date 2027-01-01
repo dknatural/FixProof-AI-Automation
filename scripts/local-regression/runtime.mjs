@@ -191,6 +191,8 @@ try {
   stage = 'provider mock and frozen Next.js UI';
   writeFileSync(counter, '');
   const appEnv = {
+    FIXPROOF_PASSWORD_RECOVERY: '1',
+    FIXPROOF_PASSWORD_RECOVERY_ORIGIN: origin,
     PATH: process.env.PATH,
     NODE_ENV: 'development',
     NEXT_TELEMETRY_DISABLED: '1',
@@ -210,7 +212,7 @@ try {
   assert.equal(readFileSync(counter, 'utf8'), 'mock\n');
   // Billing enables a login gate on /. Keep the public workspace unchanged.
   let webhookSecret;
-  const extended = ['Gaps', 'Full'].includes(process.env.LOCAL_REGRESSION_MODE);
+  const extended = ['Gaps', 'Full', 'Commercial', 'CommercialCore'].includes(process.env.LOCAL_REGRESSION_MODE);
   if (extended) appEnv.NODE_OPTIONS += ' --require=/setup/mock-repair.cjs';
   if (extended || ['Billing', 'WorkspaceCheck'].includes(process.env.LOCAL_REGRESSION_MODE)) {
     const cwd = '/work/billing';
@@ -274,7 +276,15 @@ try {
     testEnv.LOCAL_CANCEL_ACCOUNT = JSON.stringify(cancel);
     writeFileSync('/evidence/scenario-ids.json', JSON.stringify([secondary.id, renewal.id, cancel.id]));
   }
-  if (process.env.LOCAL_REGRESSION_MODE === 'Gaps') {
+  if (process.env.LOCAL_REGRESSION_MODE === 'CommercialCore') {
+    stage = 'commercial login and paid accounting';
+    await runPlaywright('commercial-core', ['--grep', 'AC-02 validates successful login|L09-01|L12-0[45]'], 4, testEnv, 2);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n'.repeat(6));
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'Commercial') {
+    stage = 'commercial readiness';
+    await runPlaywright('commercial', ['fpai([239]|1[0-3])-|paid-access|commercial-recovery'], 39, testEnv, 9);
+    assert.equal(readFileSync(counter, 'utf8'), 'mock\n'.repeat(6));
+  } else if (process.env.LOCAL_REGRESSION_MODE === 'Gaps') {
     stage = 'registration, reporting and paid access';
     await runPlaywright('gaps', ['--grep', 'L03-01|L05-01|L09-01|L11-05|L12-0[45]|AC-10 and AC-11 open|AC-18 does not invent|FPAI-8 AC-01|FPAI-14 L14'], 13, testEnv, 7);
     assert.equal(readFileSync(counter, 'utf8'), 'mock\n'.repeat(6));
@@ -304,7 +314,7 @@ try {
   } else if (process.env.LOCAL_REGRESSION_MODE === 'Full') {
     stage = 'full Chromium baseline';
     try {
-      await runPlaywright('full', [], 61, testEnv, 15);
+      await runPlaywright('full', [], 62, testEnv, 16);
       assert.equal(readFileSync(counter, 'utf8'), 'mock\n'.repeat(6));
     } finally {
       const calls = readFileSync(counter, 'utf8').split('\n').filter(Boolean).length;

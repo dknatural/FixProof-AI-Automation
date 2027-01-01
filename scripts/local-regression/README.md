@@ -43,15 +43,23 @@ Use `-SupabaseCliPath` to select a cached CLI
 executable when offline npx cannot resolve the installed package.
 
 Use `-Mode Gaps` for 13 registration, reporting, contact and subscription
-checks. Gaps and Full provision two additional disposable accounts for
+checks. Gaps, Commercial and Full provision two additional disposable accounts for
 renewal and cancellation. The signup case uses a fifth account. The paid
 AI scenario uses the secondary customer, the same browser cookies on port
 3000, and exactly five calls to the local mock. After Playwright succeeds,
 the driver verifies usage ownership, renewal and cancellation via read-only
 queries on the isolated database and records the result in `results/accounting.txt`.
 
+Use `-Mode Commercial` for 39 cases across nine files covering authentication,
+signup, password recovery, paid access, billing and AI usage. Results go to
+`results/commercial`. Mailpit receives disposable reset links. The renewal
+fixture models an annual subscription and checks refunds against both
+the original and renewed invoices. Stripe and AI remain mocked.
+Use `-Mode CommercialCore` for just login and the three paid lifecycle
+cases required by the database accounting check.
+
 Use `-Mode Full` for the complete Chromium regression. The launcher verifies
-61 discovered cases in 15 spec files, runs the suite without a test filter,
+62 discovered cases in 16 spec files, runs the suite without a test filter,
 and writes the initial result under `results/full`.
 
 Use `-Mode Coverage` for the six enhanced checks across five files. This

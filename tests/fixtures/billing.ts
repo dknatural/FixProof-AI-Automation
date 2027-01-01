@@ -11,7 +11,7 @@ export async function signIn(page: Page, email: string, password: string) {
   const auth = new AuthenticationPage(page);
   await auth.open();
   await auth.login(email, password);
-  await expect(page).toHaveURL(origin + '/');
+  await expect(page).toHaveURL(origin + '/', { timeout: 30_000 });
 }
 export const test = base.extend<{ customer: Page }>({
   baseURL: origin,

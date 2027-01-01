@@ -16,9 +16,9 @@ test('FPAI-10 FPAI-11 FPAI-13 FPAI-6 FPAI-9 L09-01 AC pending verifies paid AI r
       const counter = () => readFileSync(process.env.FIXPROOF_TEST_PROVIDER_CALLS!, 'utf8').length;
       const before = counter();
       const source = "expect(await status.textContent()).toBe('Ready');";
-      const investigate = (client: typeof page, code: string) => client.request.post('http://127.0.0.1:3000/api/investigate', {
+      const investigate = (client: typeof page, code: string, consent = true) => client.request.post('http://127.0.0.1:3000/api/investigate', {
         headers: { origin: 'http://127.0.0.1:3000' }, maxRedirects: 0,
-        data: { consent: true, evidence: 'Synthetic delayed status text', source: code },
+        data: { consent, evidence: 'Synthetic delayed status text', source: code },
       });
       const denied = async (client: typeof page) => {
         const result = await investigate(client, source);
@@ -37,6 +37,12 @@ test('FPAI-10 FPAI-11 FPAI-13 FPAI-6 FPAI-9 L09-01 AC pending verifies paid AI r
       await free.goto('/billing');
       await expect(free.getByText(/^Current plan:/)).toHaveText('Current plan: Free');
       await denied(free);
+      // The local JWT lasts 15 seconds. Start the paid API phase with a fresh login.
+      await paidContext.clearCookies();
+      await checkout.signInAgain();
+      const unconsented = await investigate(paid, source, false);
+      expect(unconsented.status()).toBe(400);
+      expect(await unconsented.json()).toEqual({ error: 'Consent and valid evidence are required.' });
       expect(counter()).toBe(before);
 
       let previous = 0;
@@ -70,7 +76,7 @@ test('FPAI-10 FPAI-11 FPAI-13 FPAI-6 FPAI-9 L09-01 AC pending verifies paid AI r
     }
   });
 
-test('FPAI-12 FPAI-13 L12-04 AC pending expired period, grace and renewal survive late events', async ({ page }) => {
+test('FPAI-12 FPAI-13 L12-04 AC pending annual grace, renewal and refund replay preserve invoice ownership', async ({ page }) => {
   criterion(test.info(), 'FPAI-12', ['AC pending']);
   const checkout = await subscription(page, 'RENEW');
   await checkout.deliver(checkout.paid);
@@ -88,6 +94,14 @@ test('FPAI-12 FPAI-13 L12-04 AC pending expired period, grace and renewal surviv
   const portal = await page.request.post('/api/billing/portal', { headers: { origin }, maxRedirects: 0 });
   expect(portal.status()).toBe(200);
   expect(await portal.json()).toEqual({ url: 'https://billing.stripe.com/' + checkout.customer });
+  await checkout.deliver(checkout.refund('initial'));
+  await checkout.plan('Individual');
+  const refund = checkout.refund('renewed');
+  await checkout.deliver(refund);
+  await checkout.plan('Free');
+  await checkout.deliver(refund);
+  await checkout.deliver(checkout.renewal);
+  await checkout.plan('Free');
 });
 
 test('FPAI-12 FPAI-13 L12-05 AC pending ended subscription loses paid access despite unexpired invoice', async ({ page }) => {
