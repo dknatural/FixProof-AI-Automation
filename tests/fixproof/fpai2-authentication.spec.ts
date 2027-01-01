@@ -23,7 +23,8 @@ test.describe('FPAI-2 Authentication', () => {
     const auth = new AuthenticationPage(page);
     await auth.open();
     await auth.login(env.customerEmail, env.customerPassword);
-    await expect(page).not.toHaveURL(/\/login(?:[/?#]|$)/);
+    // Allow the first development compilation of registration completion and the workspace.
+    await expect(page).not.toHaveURL(/\/login(?:[/?#]|$)/, { timeout: 30_000 });
     await expect(page.locator('body')).not.toContainText(/sign in/i);
   });
 

@@ -15,13 +15,16 @@ globalThis.fetch = async (input, init) => {
     return Response.json({ customer, livemode: false, url: 'https://billing.stripe.com/' + customer });
   }
   // A scenario supplies immutable Stripe resource snapshots for its own attempt.
-  const key = (url.searchParams.get('invoice') || path.split('/').pop()).match(/([a-f0-9]{32})$/)?.[1];
+  const invoice = url.searchParams.get('invoice') ||
+    url.searchParams.get('payment[payment_intent]')?.replace(/^pi_/, 'in_');
+  const resource = invoice || url.searchParams.get('charge');
+  const key = (resource || path.split('/').pop()).match(/([a-f0-9]{32})$/)?.[1];
   if (key) {
     const fs = require('node:fs');
     const file = '/tmp/stripe-' + key + '.json';
     if (fs.existsSync(file)) {
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const record = data[path === '/v1/invoice_payments' ? path + '/' + url.searchParams.get('invoice') : path];
+      const record = data[resource ? path + '/' + resource : path];
       if (record) return Response.json(record);
     }
   }

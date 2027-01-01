@@ -1,5 +1,24 @@
 # FixProof AI coverage review
 
+## January 1, 2027 targeted V1 commercial validation — PASS
+
+The [accepted local report](V1-commercial-readiness.md) records the initial
+failures, focused follow-ups and 23 unselected Playwright cases. The December
+matrix remains a historical snapshot. Current additions are mapped below.
+
+| Scenario | Existing story links | Case | Jira AC |
+| --- | --- | --- | --- |
+| Foreign origin rejection and recovery address privacy | FPAI-2 | [Recovery](tests/fixproof/commercial-recovery.spec.ts) | Pending |
+| Confirmation replay and single-use reset with replacement login | FPAI-3, FPAI-2 | [L03-01](tests/fixproof/fpai3-registration.spec.ts) | Pending |
+| Annual renewal, old and current invoice refunds, repeated and late deliveries | FPAI-12, FPAI-13 | [L12-04](tests/fixproof/paid-access.spec.ts) | Pending |
+| Paid AI consent denial before provider dispatch | FPAI-6, FPAI-9, FPAI-10 | [L09-01](tests/fixproof/paid-access.spec.ts) | Pending |
+
+The [approved criteria](zephyr/approved-criteria.md) map FPAI-2 AC-08 to
+dashboard access and FPAI-3 AC-07 to signup password mismatch. Both passed
+in the targeted run. FPAI-7 AC-17 covers explicit skip reasons and was
+outside this selection. None of these criteria covers the additions.
+Authoritative Jira descriptions were unavailable during review.
+
 ## Official Chromium baseline, December 19, 2026 — PASS
 
 The suite contains 61 cases across 15 specs. Of these, 60 have story
