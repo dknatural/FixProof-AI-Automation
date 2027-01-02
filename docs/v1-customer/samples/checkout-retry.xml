@@ -1,0 +1,7 @@
+<testsuite name="Synthetic checkout" tests="5" failures="1" skipped="0">
+  <testcase name="Open cart" time="0.2"/>
+  <testcase name="Add item" time="0.3"/>
+  <testcase name="Standard shipping" time="0.4"/>
+  <testcase name="Express shipping" time="0.4"/>
+  <testcase name="Confirm order" time="0.6"><failure message="Order total mismatch">Expected 25.00 but received 30.00</failure></testcase>
+</testsuite>

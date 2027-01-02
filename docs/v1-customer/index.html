@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FixProof AI | Your first report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fc;color:#19243b;font:17px/1.6 system-ui,sans-serif}
+main,header{max-width:880px;margin:auto;padding:1.3rem clamp(1rem,4vw,2.6rem)}
+header,nav{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+nav{font-size:.92rem}a{color:#4935ad;text-underline-offset:.18em}a:focus-visible{outline:3px solid #cc6400}
+section{background:white;border:1px solid #dde0ef;border-radius:16px;padding:clamp(1rem,4vw,2rem);margin-bottom:1.2rem}
+h1,h2,h3{line-height:1.2;margin:0 0 .7rem}h1{font-size:clamp(2rem,6vw,3.1rem);letter-spacing:-.04em}
+h3{font-size:1.08rem;margin-top:1.6rem}p{margin:.6rem 0}li{padding:.25rem 0}ol{padding-left:1.4rem}
+.note{background:#f0edff;border-left:4px solid #6950d1;padding:.75rem 1rem}
+dt{font-weight:700;margin-top:1.2rem}dd{margin:0}code,a{overflow-wrap:anywhere}small{color:#515d74}
+@media print{nav{display:none}body{background:white;font-size:11pt}section{border:none;padding:0}h2,h3,dt{break-after:avoid}li,dd{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><strong>FixProof AI · V1 guide</strong>
+<nav aria-label="Guide"><a href="#account">Account</a><a href="#samples">Samples</a><a href="#pricing">Plans</a><a href="#faq">FAQs</a><a href="#help">Support</a></nav></header>
+<main>
+<section>
+<h1>Find out why two tests failed</h1>
+<p>Start with the built-in report. You can find a shared error and export a PDF without sending your own data or using AI.</p>
+<p><a href="#account">Need help signing in?</a> Once you reach an empty dashboard, follow these steps.</p>
+<ol>
+<li>Select <strong>Try a sample report</strong>. This selects <code>fixproof-synthetic-sample.xml</code>. Select <strong>Analyze reports</strong> to see the results.</li>
+<li>Check the dashboard. You should see <strong>4 tests, 1 passed, 2 failed, 1 skipped</strong>. The pass rate is 25% because all four tests count.</li>
+<li>Open <strong>Failure Investigator</strong>. Both sign-in failures timed out looking for <code>#login-btn</code>. Check whether the button appeared and whether its selector changed. A shared error is a clue, not proof of the cause.</li>
+<li>Open <strong>Skipped tests</strong>. The report says Optional SSO was disabled in the sample environment. A skip does not tell you whether that test would pass.</li>
+<li>Select <strong>Export evidence PDF</strong>. Open the downloaded PDF, check the totals and review it for sensitive information before sharing.</li>
+</ol>
+<p class="note"><strong>Keep your originals.</strong> Reports are parsed in your browser. There is no saved report history. Export before refreshing, leaving the workspace or signing out.</p>
+</section>
+<section id="account">
+<h2>Get into your workspace</h2>
+<p>Use the FixProof AI address supplied to you. If you received a private invitation, follow its setup instructions. Access and registration depend on the environment.</p>
+<ol>
+<li>Already registered? Sign in with your email and password. Otherwise, if signup is available, enter your name and email and type a unique password twice.</li>
+<li>Use at least 12 characters with uppercase and lowercase letters, a number and a special character. The password must fit within 72 bytes. Some characters use several bytes.</li>
+<li>Read the Terms and Privacy Policy. If they are marked draft or not effective, pause and contact Support. If you agree to the applicable documents, check the acceptance box and select <strong>Create Account</strong>.</li>
+<li>Open the confirmation link from your email and select <strong>Confirm email</strong>. If prompted, select <strong>Finish registration</strong> after reviewing the required details. Sign in if asked.</li>
+</ol>
+<p>On a shared device, save your work, open the account menu and select <strong>Sign out</strong>. Confirm and close the browser window.</p>
+</section>
+<section id="samples">
+<h2>Try another report</h2>
+<p>These examples contain synthetic data. Save one file below. In FixProof AI, select <strong>Choose reports</strong> or use <strong>Upload reports</strong> to reopen the uploader. Select the file, then <strong>Analyze reports</strong>.</p>
+<p>For the totals below, start with an empty workspace. Export any work you need first, then use <strong>Manage reports → Remove</strong> to clear previous inputs.</p>
+<dl>
+<dt><a download href="samples/checkout.xml">Checkout · JUnit XML</a></dt>
+<dd>2 passed, 2 failed, 1 skipped. Compare the timeouts for standard and express shipping.</dd>
+<dt><a download href="samples/checkout-retry.xml">Checkout retry · JUnit XML</a></dt>
+<dd>4 passed, 1 failed. Both shipping tests now pass. The order total is 30.00 instead of 25.00. What would you check next?</dd>
+<dt><a download href="samples/checkout-playwright.json">Order total · Playwright JSON</a></dt>
+<dd>1 failed. Look for the same mismatch and the source location in the error details.</dd>
+<dt><a download href="samples/cucumber-report.json">Dashboard · Cucumber JSON</a></dt>
+<dd>1 passed. The dashboard opened successfully. There are no failures to investigate.</dd>
+<dt><a download href="samples/shipping.html">Shipping · standalone HTML table</a></dt>
+<dd>1 passed, 1 failed. Open the file in a browser to see the column headings you can use in your own table.</dd>
+</dl>
+<h3>Bring your own results</h3>
+<p>Export JUnit XML, Playwright JSON, Cucumber JSON or a standalone HTML results table from your test tool. Use only reports you have permission to process. Remove secrets, personal information and sensitive logs first.</p>
+<p>Use up to <strong>10 reports per workspace, 5 MB each and 50 MB total</strong>. Choose one export per run. Importing multiple formats of the same run can count executions twice.</p>
+</section>
+<section id="pricing">
+<h2>Which plan do I need?</h2>
+<p><strong>Free · $0.</strong> Analyze supported reports locally, review failures and skips, and generate evidence PDFs. You can complete this guide on Free.</p>
+<p><strong>Individual · $5.99 monthly or $59.99 annually.</strong> Introductory prices in USD. Annual billing saves $11.89 compared with 12 monthly payments of $5.99. Review any applicable tax and the total at checkout.</p>
+<p>Individual includes Free features and adds AI investigation, root cause analysis and code repair suggestions when available. Eligibility and spending limits apply. AI access is not unlimited.</p>
+<p>Where billing is enabled, open the account menu and select <strong>Billing &amp; Subscription</strong> to check your current plan. A read-only preview or Stripe sandbox is for evaluation only.</p>
+<p>Paid plans renew automatically at the chosen interval until canceled. Use <strong>Manage subscription in Stripe</strong> when available to cancel. You retain access through the paid period. Contact Billing Support if the option is missing or to request a refund. Refunds are reviewed case by case, subject to applicable rights.</p>
+</section>
+<section id="faq">
+<h2>Frequently asked questions</h2>
+<h3>Why is my dashboard still empty?</h3>
+<p>Choosing a file only selects it. Select <strong>Analyze reports</strong>. If parsing fails, try a sample above. A working sample helps distinguish a file problem from a workspace problem.</p>
+<h3>Why was my HTML report rejected?</h3>
+<p>A ZIP file or a dashboard that needs scripts and a folder of assets may not contain a readable results table. Export JSON or JUnit XML instead. For standalone HTML, include a header row with <strong>Test name</strong> and <strong>Status</strong> and one result per row. Use Passed, Failed or Skipped.</p>
+<h3>Why do my totals differ from my test runner?</h3>
+<p>Skipped tests are included in the pass-rate denominator. Check <strong>Manage reports</strong> for multiple exports. In Playwright JSON, retries are combined for each test entry and a flaky outcome counts as passed.</p>
+<h3>Does AI see my report? Will it change my code?</h3>
+<p>Local parsing and PDF export do not require AI. Optional AI investigation sends selected evidence and any included source to the configured provider after your confirmation. Review the preview and remove confidential data. Suggestions require human review. FixProof AI does not apply patches or run your code. Verify any change by rerunning the affected test yourself.</p>
+<h3>Why is AI unavailable on Individual?</h3>
+<p>Check the signed-in account and current plan. AI may be disabled or an allowance may have been reached. Continue using local analysis. If a payment appears to be missing, contact Billing Support before starting another checkout.</p>
+<h3>What if my confirmation link fails?</h3>
+<p>Check spam and the address you used. Sign out of any other account before confirming. If you already verified your email, try signing in. Never forward a confirmation link to Support.</p>
+<h3>How do I reset my password?</h3>
+<p>If available, choose <strong>Forgot password?</strong> and <strong>Send reset link</strong>. The response is deliberately the same for registered and unknown email addresses. Open the single-use link, enter the new password twice and select <strong>Update password</strong>. Sign in again. If the link expired, request a new one. Private beta users should use their verified invitation channel.</p>
+</section>
+<section id="help">
+<h2>Get help</h2>
+<p>Include the step that failed, what you expected, the exact error with sensitive details removed, your browser and the report format. Tell us whether a sample worked.</p>
+<p>Technical issues, privacy or security · <a href="mailto:support@fixproofai.com">support@fixproofai.com</a><br>
+Subscriptions, cancellations or refunds · <a href="mailto:billing@fixproofai.com">billing@fixproofai.com</a><br>
+General questions · <a href="mailto:contactus@fixproofai.com">contactus@fixproofai.com</a></p>
+<small>Never email passwords, codes, setup links, payment card details or raw private reports. Use a redacted example.</small>
+</section>
+</main>
+</body>
+</html>

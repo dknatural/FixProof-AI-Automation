@@ -1,0 +1,25 @@
+[
+  {
+    "uri": "features/smoke.feature",
+    "id": "smoke-feature",
+    "name": "Smoke checks",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "id": "smoke-feature;opens-dashboard",
+        "name": "opens the dashboard",
+        "type": "scenario",
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "the dashboard opens",
+            "result": {
+              "status": "passed",
+              "duration": 12
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
