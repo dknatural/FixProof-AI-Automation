@@ -1,0 +1,32 @@
+{
+  "suites": [
+    {
+      "title": "Synthetic checkout",
+      "file": "checkout.spec.ts",
+      "specs": [
+        {
+          "title": "Express shipping updates the order total",
+          "ok": false,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "expectedStatus": "passed",
+              "status": "unexpected",
+              "results": [
+                {
+                  "retry": 0,
+                  "status": "failed",
+                  "duration": 1250,
+                  "error": {
+                    "message": "Order total after selecting express shipping: expected 25.00, received 30.00.",
+                    "stack": "at checkout.spec.ts:24:11"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

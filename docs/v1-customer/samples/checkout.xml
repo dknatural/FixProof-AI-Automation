@@ -1,0 +1,7 @@
+<testsuite name="Synthetic checkout" tests="5" failures="2" skipped="1">
+  <testcase name="Open cart" time="0.2"/>
+  <testcase name="Add item" time="0.3"/>
+  <testcase name="Standard shipping" time="5"><failure message="Shipping quote timed out">No shipping quote after 5000 ms</failure></testcase>
+  <testcase name="Express shipping" time="5"><failure message="Shipping quote timed out">No shipping quote after 5000 ms</failure></testcase>
+  <testcase name="Confirm order"><skipped message="Waiting for shipping quote"/></testcase>
+</testsuite>
